@@ -13,8 +13,7 @@ var exit func(code int) = os.Exit
 func main() {
 	opts, err := ParseOptions()
 	if err != nil {
-		var e ParserError
-		if !errors.As(err, &e) {
+		if _, ok := errors.AsType[ParserError](err); !ok {
 			fmt.Println(err)
 		}
 		exit(1)

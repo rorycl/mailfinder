@@ -129,8 +129,7 @@ func TestParserError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected parsing error")
 	}
-	var pe ParserError
-	if !errors.As(err, &pe) {
+	if pe, ok := errors.AsType[ParserError](err); !ok {
 		t.Errorf("expected error %T %s to be of type ParserError", err, err)
 	} else {
 		_ = pe.Error()
