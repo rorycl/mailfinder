@@ -31,7 +31,7 @@ type CmdOptions struct {
 	DateFrom    string   `long:"datefrom" description:"inclusive date from which to search (2006-01-02 format)"`
 	DateTo      string   `long:"dateto" description:"inclusive date to which to search (2006-01-02 format)"`
 	Workers     int      `short:"w" long:"workers" description:"number of worker goroutines" default:"8"`
-	OutputType  string   `short:"t" long:"outputtype" description:"output type" default:"mbox"`
+	OutputType  string   `short:"t" long:"outputtype" description:"output type (mbox, textfile or console)" default:"mbox" choices:"mbox, textfile, console"`
 	// output
 	Args struct {
 		OutputFile []string `description:"single output file (must not already exist)"`
