@@ -38,11 +38,11 @@ var indexTemplate string = `{{ .Headers.Date.Format "2006-01-02 15:04"  }}
    ID     : {{.Headers.MessageID}}
 {{- $filteredFiles := .Files|filterOutImages }}
 {{- if $filteredFiles }}
-   Attachments: 
+   Attachments:
 {{- range $ii, $fi := $filteredFiles }}
 {{- if $fi|isCalendar }}
-   [{{ $ii }}] {{ $fi.Name }} ({{ $fi|calendarPrint }})
-{{- else }} 
+   [{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}
+{{- else }}
    [{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }})
 {{- end }}{{/* end isCalendar test */}}
 {{- end }}{{/* end filteredFiles test */}}
@@ -54,7 +54,7 @@ var indexTemplate string = `{{ .Headers.Date.Format "2006-01-02 15:04"  }}
 // protecting writing to the mapper map. A template is used for printing.
 type IndexMapper struct {
 	indexMapMutex sync.Mutex
-	mapper        map[time.Time]*email.Email
+	mapper        map[time.Time]string
 	template      *template.Template
 }
 
@@ -105,36 +105,50 @@ func NewIndexMapper() (*IndexMapper, error) {
 		return nil, fmt.Errorf("new index template parsing error: %w", err)
 	}
 	return &IndexMapper{
-		mapper:   map[time.Time]*email.Email{},
+		mapper:   map[time.Time]string{},
 		template: tpl,
 	}, nil
 }
 
+// summarizeEmail summarizes an email into a string by executing a template, or returns
+// an error.
+func (im *IndexMapper) summarizeEmail(email *email.Email) (string, error) {
+	var output bytes.Buffer
+	err := im.template.Execute(&output, email)
+	if err != nil {
+		return "", fmt.Errorf("template execution error: %w", err)
+	}
+	return output.String(), nil
+}
+
 // Add adds an email entry to the map. Mutex locking is required to ensure that
 // additions to the indexMap are concurrent safe. (mailboxoperator concurrently
-// processes mbox and maildir mailboxes.)
-func (im *IndexMapper) Add(e *email.Email) {
+// processes mbox and maildir mailboxes.) The summarized email only is stored, to avoid
+// memory bloat.
+func (im *IndexMapper) Add(e *email.Email) error {
 	im.indexMapMutex.Lock()
 	defer im.indexMapMutex.Unlock()
-	im.mapper[e.Headers.Date] = e
+	summary, err := im.summarizeEmail(e)
+	if err != nil {
+		return fmt.Errorf("add error: %w", err)
+	}
+	im.mapper[e.Headers.Date] = summary
+	return nil
 }
 
 // String is a printable representation of all IndexMapper entries printed in date
 // order.
-func (i IndexMapper) String() string {
+func (im IndexMapper) String() string {
 	sortKeys := []time.Time{}
-	for k := range i.mapper {
+	for k := range im.mapper {
 		sortKeys = append(sortKeys, k)
 	}
 	sort.Slice(sortKeys, func(i, j int) bool {
 		return sortKeys[i].Before(sortKeys[j])
 	})
-	var output bytes.Buffer
+	var output strings.Builder
 	for _, ti := range sortKeys {
-		err := i.template.Execute(&output, i.mapper[ti])
-		if err != nil {
-			panic(fmt.Sprintf("template execution error: %v", err))
-		}
+		_, _ = output.WriteString(im.mapper[ti])
 	}
 	return output.String()
 }

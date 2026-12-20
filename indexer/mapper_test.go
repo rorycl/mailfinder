@@ -3,12 +3,33 @@ package indexer
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/rorycl/letters"
 )
 
-var want string = ""
+var want string = `
+2026-12-19 12:14
+   Subject: Test email
+   From   : "Rumple Stiltskin" <7895@testingtesting.net>
+   To     : 7895032@gmail.com
+   ID     : ayZ1HrVXoI5uZ0Wm@testingtesting.net
+   Attachments:
+   [0] test_image.png (attachment image/png)
+   [1] test_file_1.pdf (attachment application/pdf)
+   [2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+
+2026-12-19 12:15
+   Subject: Test email no. 2
+   From   : "Rumple Stiltskin" <7895@testingtesting.net>
+   To     : 7895032@gmail.com
+   ID     : ayZ1VgZgFK_EnS9Q@testingtesting.net
+   Attachments:
+   [0] test_file_1.pdf (attachment application/pdf)
+   [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+
+`
 
 func TestIndexer(t *testing.T) {
 
@@ -17,7 +38,7 @@ func TestIndexer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, file := range []string{"testdata/t3.eml", "testdata/t2.eml", "testdata/t1.eml", "testdata/t4.eml"} {
+	for _, file := range []string{"testdata/t2.eml", "testdata/t1.eml"} {
 
 		f, err := os.Open(file)
 		if err != nil {
@@ -37,9 +58,8 @@ func TestIndexer(t *testing.T) {
 		im.Add(parsedEmail)
 	}
 
-	fmt.Printf("%s", *im)
-	// if got, want := fmt.Sprintf("%s", im), want; got != want {
-	// 	t.Errorf("\ngot\n%s\nwant\n%s\n", got, want)
-	// }
+	if got, want := strings.TrimSpace(fmt.Sprintf("%s", im)), strings.TrimSpace(want); got != want {
+		t.Errorf("\ngot\n%s\nwant\n%s\n", got, want)
+	}
 
 }
