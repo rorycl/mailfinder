@@ -3,11 +3,12 @@ module github.com/rorycl/mailfinder
 go 1.27
 
 require (
+	github.com/arran4/golang-ical v0.4.0
 	github.com/google/go-cmp v0.7.0
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/k3a/html2text v1.5.3
-	github.com/rorycl/letters v0.1.4
-	github.com/rorycl/mailboxoperator v0.0.8
+	github.com/rorycl/letters v0.1.5
+	github.com/rorycl/mailboxoperator v0.0.9
 )
 
 require (
