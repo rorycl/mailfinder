@@ -11,6 +11,8 @@ import (
 var exit func(code int) = os.Exit
 
 func main() {
+
+	// Parse the command-line options
 	opts, err := ParseOptions()
 	if err != nil {
 		if _, ok := errors.AsType[ParserError](err); !ok {
@@ -20,7 +22,7 @@ func main() {
 		return
 	}
 
-	// error handling
+	// Select error handling
 	var errorHandler mbo.OperatorErrorHandler
 	if opts.skipParsingErrors {
 		errorHandler = mbo.OpErrPrintHandler
@@ -28,7 +30,7 @@ func main() {
 		errorHandler = mbo.OpErrFatalHandler
 	}
 
-	// initialise finder
+	// Initialise finder
 	finder, err := NewFinder(opts)
 	if err != nil {
 		fmt.Println(err)
@@ -36,7 +38,7 @@ func main() {
 		return
 	}
 
-	// initialise mailbox operator
+	// Initialise mailbox operator
 	mo, err := mbo.NewMailboxOperator(opts.mboxes, opts.maildirs, finder, errorHandler)
 	if err != nil {
 		fmt.Println(err)
@@ -44,7 +46,7 @@ func main() {
 		return
 	}
 
-	// perform the operation on all the emails
+	// Perform the operation on all the emails
 	err = mo.Operate()
 	if err != nil {
 		fmt.Println(err)
@@ -52,7 +54,15 @@ func main() {
 		return
 	}
 
-	// print summary
+	// Output any final data for this finder.
+	err = finder.Output()
+	if err != nil {
+		fmt.Println("finder output error:", err)
+		exit(1)
+		return
+	}
+
+	// Print summary
 	fmt.Println(finder.Summary())
 
 }
