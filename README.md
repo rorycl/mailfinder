@@ -1,7 +1,7 @@
 # mailfinder
 Search emails in mbox or maildir directories.
 
-version 0.0.16 : 13 June 2026 : output to text or console
+version 0.0.17 : 20 December 2026 : add new index option
 
 A programme to search for emails in mbox or maildir format by (golang)
 regular expressions, saving matched emails to an mbox, text or console
@@ -23,7 +23,7 @@ This program uses:
 Usage:
   mailfinder [options] OutputFile
 
-version 0.0.16
+version 0.0.17
 
 Find email in mbox and maildirs using one or more golang regular
 expressions and/or string matchers. At least one mbox or maildir mailbox
@@ -79,7 +79,7 @@ Application Options:
       --datefrom=    inclusive date from which to search (2006-01-02 format)
       --dateto=      inclusive date to which to search (2006-01-02 format)
   -w, --workers=     number of worker goroutines (default: 8)
-  -t, --outputtype=  output type (default: mbox)
+  -t, --outputtype=  output type (mbox, textfile, console or index) (default: mbox)
 
 Help Options:
   -h, --help         Show this help message

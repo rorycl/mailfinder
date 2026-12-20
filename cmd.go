@@ -11,7 +11,7 @@ import (
 	"github.com/jessevdk/go-flags"
 )
 
-const version string = "0.0.16"
+const version string = "0.0.17"
 
 // CmdOptions are flag options which consume os.Args input. CmdOptions
 // are fed to ProgramOptions during parsing of the flags..
