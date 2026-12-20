@@ -9,8 +9,11 @@ import (
 	ics "github.com/arran4/golang-ical"
 )
 
+// CalendarDefaultTimeLocation is the default location for non-timezone calendar
+// entries.
 var CalendarDefaultTimeLocation string = "Europe/London"
 
+// CalendarEvent is a very simplified calendar event.
 type CalendarEvent struct {
 	Summary     string
 	Start       time.Time
@@ -19,15 +22,17 @@ type CalendarEvent struct {
 	Organizer   string
 }
 
+// String is a string representation of a calendar for printing.
 func (ce *CalendarEvent) String() string {
 	return fmt.Sprintf(
 		"%s - %s to %s",
 		ce.Summary,
-		ce.Start.Format("2006-01-02 15:04"),
+		ce.Start.Format("2006-01-02 from 15:04"),
 		ce.End.Format("15:04"),
 	)
 }
 
+// NewCalendarEvent wraps the golang-ical parser to return a CalendarEvent.
 func NewCalendarEvent(r io.Reader) (*CalendarEvent, error) {
 
 	defaultTime, err := time.LoadLocation(CalendarDefaultTimeLocation)

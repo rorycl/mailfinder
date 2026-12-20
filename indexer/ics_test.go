@@ -187,7 +187,7 @@ func TestCalPrint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := fmt.Sprintf("%s", cal), "Report Handover - 2026-12-15 10:00 to 11:00"; got != want {
+	if got, want := fmt.Sprintf("%s", cal), "Report Handover - 2026-12-15 from 10:00 to 11:00"; got != want {
 		t.Errorf("got %s want %s", got, want)
 	}
 }
