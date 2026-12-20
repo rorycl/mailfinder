@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rorycl/mailfinder/indexer"
+
 	"github.com/k3a/html2text"
 	"github.com/rorycl/letters"
 	"github.com/rorycl/letters/email"
@@ -174,6 +176,7 @@ type Finder struct {
 	found             int
 	foundMutex        sync.Mutex
 	emailParser       *parser.Parser
+	indexMap          *indexer.IndexMapper
 }
 
 // addFound records processing numbers
@@ -189,6 +192,18 @@ func (f *Finder) addFound(b bool) {
 // Summary prints a summary of the count of processed and found emails.
 func (f *Finder) Summary() string {
 	return fmt.Sprintf("processed %d found %d emails", f.processed, f.found)
+}
+
+// Output may provide output at the end of a run of processing (`Operate` calls).
+func (f *Finder) Output() error {
+	if f.outputType != "index" {
+		return nil
+	}
+	if f.indexMap == nil {
+		return errors.New("uninitialised indexMap in Output")
+	}
+	fmt.Println(f.indexMap)
+	return nil
 }
 
 // inDate determines if the supplied date is between dateFrom and dateTo
@@ -242,6 +257,11 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 			return nil, fmt.Errorf("could not create file %q error: %w", po.outputFile, err)
 		}
 	case "console":
+	case "index":
+		f.indexMap, err = indexer.NewIndexMapper()
+		if err != nil {
+			return nil, fmt.Errorf("could not initialise index %w", err)
+		}
 	case "default":
 		return nil, errors.New("output type not known")
 	}
@@ -374,6 +394,11 @@ func (f *Finder) Operate(r io.Reader) error {
 			email.Headers.To[0],
 			email.Headers.Subject,
 		)
+	case "index":
+		err := f.indexMap.Add(email)
+		if err != nil {
+			return fmt.Errorf("email index error: %w", err)
+		}
 	}
 	return nil
 }
@@ -438,6 +463,7 @@ func summarizeMessage(email *email.Email) ([]byte, error) {
 	}
 
 	// Summarize attachments by filename.
+	// __ref_1__
 	for ii, fi := range email.Files {
 		_, err = emailBytes.WriteString(fmt.Sprintf("[%d] %s (%s/%s)\n", ii, fi.Name, fi.FileType, fi.ContentInfo.Disposition))
 		if err != nil {
