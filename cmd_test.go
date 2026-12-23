@@ -21,92 +21,92 @@ func TestCmdOptions(t *testing.T) {
 
 		{
 			desc: "no maildirs or mboxes",
-			args: []string{"progname", "output.mbox"},
+			args: []string{"progname", "-"},
 			err:  true,
 		},
 		{
 			desc: "missing mbox",
-			args: []string{"progname", "-b", "not-valid", "output.mbox"},
+			args: []string{"progname", "-b", "not-valid", "-"},
 			err:  true,
 		},
 		{
 			desc: "missing maildir",
-			args: []string{"progname", "-d", "invalid-mdir", "output.mbox"},
+			args: []string{"progname", "-d", "invalid-mdir", "-"},
 			err:  true,
 		},
 		{
 			desc: "missing regex",
-			args: []string{"progname", "-d", "testdata/maildir/example", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-"},
 			err:  true,
 		},
 		{
 			desc: "matcher not long enough",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-m", "hi", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-m", "hi", "-"},
 			err:  true,
 		},
 		{
 			desc: "matcher ok",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-m", "hi there", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-m", "hi there", "-"},
 			err:  false,
 		},
 		{
-			desc: "missing output mbox",
+			desc: "missing -",
 			args: []string{"progname", "-d", "testdata/maildir/example", "-r", "hi"},
 			err:  true,
 		},
 		{
 			desc: "ok",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  false,
 		},
 		{
 			desc: "not ok headersonly",
-			args: []string{"progname", "-o", "-d", "testdata/maildir/example", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-H", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  true,
 		},
 		{
 			desc: "ok headersonly",
-			args: []string{"progname", "-a", "-o", "-d", "testdata/maildir/example", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-a", "-H", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  false,
 		},
 		{
 			desc: "not enough workers",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-w", "0", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-w", "0", "-r", "hi", "-"},
 			err:  true,
 		},
 		{
 			desc: "ok workers",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-w", "12", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-w", "12", "-r", "hi", "-"},
 			err:  false,
 		},
 		{
 			desc: "too many workers",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-w", fmt.Sprintf("%d", runtime.NumCPU()*4+1), "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-w", fmt.Sprintf("%d", runtime.NumCPU()*4+1), "-r", "hi", "-"},
 			err:  true,
 		},
 		{
 			desc: "ok matchers and regex",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-w", "12", "-r", "hi", "-m", "there", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-w", "12", "-r", "hi", "-m", "there", "-"},
 			err:  false,
 		},
 		{
 			desc: "ok matchers, regex and from",
-			args: []string{"progname", "-d", "testdata/maildir/example", "--from", "-w", "12", "-r", "hi", "-m", "there", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "--from", "-w", "12", "-r", "hi", "-m", "there", "-"},
 			err:  false,
 		},
 		{
 			desc: "ok matchers, regex and datefrom",
-			args: []string{"progname", "-d", "testdata/maildir/example", "--datefrom", "2006-01-02", "-w", "12", "-r", "hi", "-m", "there", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "--datefrom", "2006-01-02", "-w", "12", "-r", "hi", "-m", "there", "-"},
 			err:  false,
 		},
 		{
 			desc: "ok matchers, regex and dateto",
-			args: []string{"progname", "-d", "testdata/maildir/example", "--dateto", "2006-01-02", "-w", "12", "-r", "hi", "-m", "there", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "--dateto", "2006-01-02", "-w", "12", "-r", "hi", "-m", "there", "-"},
 			err:  false,
 		},
 		{
 			desc: "fail dateto before datefrom",
-			args: []string{"progname", "-d", "testdata/maildir/example", "--dateto", "2006-01-02", "--datefrom", "2006-01-03", "-m", "there", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "--dateto", "2006-01-02", "--datefrom", "2006-01-03", "-m", "there", "-"},
 			err:  true,
 		},
 	}
@@ -142,13 +142,17 @@ func TestOptionsFromMailBoxes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(mBox.Name())
+	t.Cleanup(func() {
+		_ = os.Remove(mBox.Name())
+	})
 
 	mDir, err := os.MkdirTemp("", "test_options_*")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(mDir)
+	t.Cleanup(func() {
+		_ = os.RemoveAll(mDir)
+	})
 
 	outMbox, err := os.CreateTemp("", "test_options_*.mbox")
 	if err != nil {
@@ -176,9 +180,6 @@ func TestOptionsFromMailBoxes(t *testing.T) {
 		t.Errorf("number of regexes got %d want %d", got, want)
 	}
 	fmt.Printf("%#v\n", o)
-
-	// clean up
-	_ = os.Remove(outMboxName)
 
 }
 
@@ -240,13 +241,17 @@ func TestOptions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(mBox.Name())
+	t.Cleanup(func() {
+		_ = os.Remove(mBox.Name())
+	})
 
 	mDir, err := os.MkdirTemp("", "test_options_*")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(mDir)
+	t.Cleanup(func() {
+		defer os.RemoveAll(mDir)
+	})
 
 	outMbox, err := os.CreateTemp("", "test_options_*.mbox")
 	if err != nil {
@@ -288,13 +293,13 @@ func TestOptionsSkip(t *testing.T) {
 
 		{
 			desc: "no skip",
-			args: []string{"progname", "-k", "-d", "testdata/maildir/example", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-k", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  false,
 			skip: false,
 		},
 		{
 			desc: "skip",
-			args: []string{"progname", "-d", "testdata/maildir/example", "-r", "hi", "output.mbox"},
+			args: []string{"progname", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  false,
 			skip: true,
 		},
@@ -307,10 +312,49 @@ func TestOptionsSkip(t *testing.T) {
 			if got, want := (err != nil), tt.err; got != want {
 				t.Errorf("want err %t for %s", tt.err, tt.desc)
 			}
-			fmt.Println(err)
+			t.Log(err)
 			if got, want := options.skipParsingErrors, tt.skip; got != want {
 				t.Errorf("skipParsingErrors got %t want %t", got, want)
 			}
+		})
+	}
+}
+
+func TestOptionsFileExists(t *testing.T) {
+
+	mBox, err := os.CreateTemp("", "test_options_*.mbox")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Remove(mBox.Name())
+
+	tests := []struct {
+		desc string
+		args []string
+		err  bool
+	}{
+
+		{
+			desc: "file ok",
+			args: []string{"progname", "-k", "-d", "testdata/maildir/example", "-r", "hi", mBox.Name()},
+			err:  false,
+		},
+		// second invocation of file name should fail.
+		{
+			desc: "file err",
+			args: []string{"progname", "-k", "-d", "testdata/maildir/example", "-r", "hi", mBox.Name()},
+			err:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("test_%s", tt.desc), func(t *testing.T) {
+			os.Args = tt.args
+			_, err := ParseOptions()
+			if got, want := (err != nil), tt.err; got != want {
+				t.Errorf("want err %t for %s", tt.err, tt.desc)
+			}
+			t.Log(err)
 		})
 	}
 }
