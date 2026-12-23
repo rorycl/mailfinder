@@ -1,12 +1,13 @@
 # mailfinder
 Search emails in mbox or maildir directories.
 
-version 0.0.17 : 20 December 2026 : add new index option
+version 0.0.18 : 23 December 2026 : output to file or stdout
 
 A programme to search for emails in mbox or maildir format by (golang)
-regular expressions, saving matched emails to an mbox, text or console
-summary. Each provided mbox or maildir mailbox is searched concurrently.
-Email parsing errors are optionally skipped.
+regular expressions, saving matched emails to an mbox, email textfile
+summary, index of headers and attachments or one-line console summary.
+Each provided mbox or maildir mailbox is searched concurrently. Email
+parsing errors are optionally skipped.
 
 This program uses:
 
@@ -15,20 +16,24 @@ This program uses:
   content-type inline and attached files.
 
 * [mailboxoperator](https://github.com/rorycl/mailboxoperator) for
-  concurrent parsing of mailboxes including those in xz, gzip and bzip2
-  compressed formats.
-
+  concurrent parsing of mailboxes including those in maildir format and
+  mbox format mailboxes in uncompressed, xz, gzip and bzip2 compressed
+  formats.
 
 ```
 Usage:
   mailfinder [options] OutputFile
 
-version 0.0.17
+version 0.0.18
 
 Find email in mbox and maildirs using one or more golang regular
 expressions and/or string matchers. At least one mbox or maildir mailbox
 must be specified. Searches can optionally be extended to some header
 fields specified individually or by using the Headers option.
+
+Output may be to a file or stdout, in mbox format, a text summary
+(useful for AI agents), a single line summary for consoles, or a
+date-ordered index of headers and attachments.
 
 All regular expressions and string matchers provided must match.
 (See https://yourbasic.org/golang/regexp-cheat-sheet/ for a primer on
@@ -43,25 +48,26 @@ is transparent.
 
 Each mailbox (mbox or maildir) is searched concurrently and searching
 and output mailbox writing done by a number of workers, with the number
-set by the -w/--workers switch.
+set by the -w/--workers switch. Due to the use of concurrency,
+date-ordered output is only available for the 'index' output format.
 
 Emails are de-duplicated by message id.
 
-Emails are written to an mbox by default, text summary (useful for
-providing to AI agents) or simple one-line console summary.
-
 e.g. 
 
-  mailfinder --headers -d maildir1 -b mbox2.xz -b mbox3 -r "fire.*safety" output.mbox
+  mailfinder --headers -d maildir1 -b mbox2.xz -b mbox3 \
+             -r "fire.*safety" output.mbox
 
-or, to search and output a console summary:
+or, to search and output a console summary to stdout:
 
-  mailfinder --headers -b mbox3 -r "fire.*safety" -t "console"
+  mailfinder --headers -b mbox3 -r "fire.*safety" -t "console" -
 
-or, to search by both regular expression and strings and output a text file summary:
+or, to search by both regular expression and strings and output a text
+file summary:
 
   mailfinder --headers -d maildir1 -b mbox2.xz -b mbox3 \
-             -m 'Re: Friday' -r "fire.*safety" -t "textfile"  OutputFile...
+             -m 'Re: Friday' -r "fire.*safety" -t "textfile" \
+			 text.txt OutputFile...
 
 Application Options:
   -d, --maildir=     path to maildirs
@@ -75,7 +81,7 @@ Application Options:
       --messageid    also search messageid header
   -a, --headers      search email From, To, Cc, Subject and MessageID headers
   -k, --dontskip     don't skip email parsing errors
-  -o, --headersonly  don't search bodies
+  -H, --headersonly  don't search bodies
       --datefrom=    inclusive date from which to search (2006-01-02 format)
       --dateto=      inclusive date to which to search (2006-01-02 format)
   -w, --workers=     number of worker goroutines (default: 8)
@@ -85,7 +91,7 @@ Help Options:
   -h, --help         Show this help message
 
 Arguments:
-  OutputFile:        single output file (must not already exist)
+  OutputFile:        single output file (must not already exist) or - for stdout
 
 ```
 
