@@ -2,3 +2,5 @@ mailfinder
 cmd/write-error.txt
 _cmd
 old
+cover*
+bin/
