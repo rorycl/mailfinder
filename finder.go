@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/mail"
-	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -166,9 +165,6 @@ type Finder struct {
 	searchers         []*regexp.Regexp
 	matchers          []string
 	headerKeys        []string
-	outputType        string
-	fileWriter        io.Writer
-	mboxWriter        *mbox.MboxWriter
 	headersOnly       bool
 	skipParsingErrors bool
 	dateFrom, dateTo  time.Time
@@ -177,6 +173,10 @@ type Finder struct {
 	foundMutex        sync.Mutex
 	emailParser       *parser.Parser
 	indexMap          *indexer.IndexMapper
+	// Output type and writers. mboxwriter is separated from the general writer.
+	outputType string
+	fileWriter io.Writer
+	mboxWriter *mbox.MboxWriter
 }
 
 // addFound records processing numbers
@@ -202,8 +202,8 @@ func (f *Finder) Output() error {
 	if f.indexMap == nil {
 		return errors.New("uninitialised indexMap in Output")
 	}
-	fmt.Println(f.indexMap)
-	return nil
+	_, err := fmt.Fprintln(f.fileWriter, f.indexMap)
+	return err
 }
 
 // inDate determines if the supplied date is between dateFrom and dateTo
@@ -244,19 +244,15 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 
 	// Setup file for output if necessary. File exists checks have already been made.
 	f.outputType = po.outputType
+	f.fileWriter = po.outputFile
 	var err error
 	switch f.outputType {
 	case "mbox":
-		f.mboxWriter, err = mbox.NewMboxWriter(po.outputFile)
+		f.mboxWriter, err = mbox.NewMboxWriter(f.fileWriter)
 		if err != nil {
 			return nil, fmt.Errorf("NewFinder error: %w", err)
 		}
-	case "textfile":
-		f.fileWriter, err = os.Create(po.outputFile)
-		if err != nil {
-			return nil, fmt.Errorf("could not create file %q error: %w", po.outputFile, err)
-		}
-	case "console":
+	case "textfile", "console":
 	case "index":
 		f.indexMap, err = indexer.NewIndexMapper()
 		if err != nil {
@@ -304,6 +300,7 @@ func (f *Finder) Operate(r io.Reader) error {
 		if !f.skipParsingErrors {
 			return err
 		}
+		// todo -- percolate this error wrapped in a skippable error type
 		fmt.Println(err)
 		return nil
 	}
@@ -380,24 +377,27 @@ func (f *Finder) Operate(r io.Reader) error {
 	case "textfile":
 		summary, err := summarizeMessage(email)
 		if err != nil {
-			return fmt.Errorf("email summary error: %w", err)
+			return fmt.Errorf("summary error: %w", err)
 		}
 		_, err = f.fileWriter.Write(summary)
 		if err != nil {
-			return fmt.Errorf("email summary writing error: %w", err)
+			return fmt.Errorf("summary writing error: %w", err)
 		}
 
 	case "console":
-		fmt.Printf("%s: %s: %s: %s\n",
+		_, err := fmt.Fprintf(f.fileWriter, "%s: %s: %s: %s\n",
 			string(email.Headers.MessageID),
 			email.Headers.Date.Format(time.RFC1123),
 			email.Headers.To[0],
 			email.Headers.Subject,
 		)
+		if err != nil {
+			return fmt.Errorf("error writing console output: %w", err)
+		}
 	case "index":
 		err := f.indexMap.Add(email)
 		if err != nil {
-			return fmt.Errorf("email index error: %w", err)
+			return fmt.Errorf("error adding to index map: %w", err)
 		}
 	}
 	return nil

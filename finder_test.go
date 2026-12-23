@@ -298,30 +298,15 @@ func TestSearchHeaders(t *testing.T) {
 // TestNewFinderFail tests if NewFinder fails as it should
 func TestNewFinderFail(t *testing.T) {
 
-	_, err := NewFinder(
-		&ProgramOptions{
-			outputFile:  "/dev/null",
-			regexes:     []*regexp.Regexp{},
-			matchers:    []string{"hi"},
-			headersOnly: false,
-			outputType:  "mbox",
-		},
-	)
-	if err == nil {
-		t.Fatal("expected mailbox exists error in NewFinder")
-	}
-
-	tFile := func() string {
+	tFile := func() *os.File {
 		outFile, err := os.CreateTemp("", "finder_")
 		if err != nil {
 			t.Fatal(err)
 		}
-		name := outFile.Name()
-		_ = os.Remove(name)
-		return name
+		return outFile
 	}
 
-	_, err = NewFinder(
+	_, err := NewFinder(
 		&ProgramOptions{
 			outputFile:  tFile(),
 			regexes:     []*regexp.Regexp{},
@@ -542,10 +527,11 @@ func TestFinder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			outFileName := outFile.Name()
-			_ = os.Remove(outFileName)
+			t.Cleanup(func() {
+				_ = os.Remove(outFile.Name())
+			})
 
-			tt.po.outputFile = outFileName
+			tt.po.outputFile = outFile
 
 			f, err := NewFinder(tt.po)
 			if err != nil {
@@ -562,7 +548,6 @@ func TestFinder(t *testing.T) {
 			if got, want := f.found, tt.found; got != want {
 				t.Errorf("found got %d want %d", got, want)
 			}
-			_ = os.Remove(outFileName)
 		})
 	}
 }
@@ -744,10 +729,11 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			outFileName := outFile.Name()
-			_ = os.Remove(outFileName)
+			t.Cleanup(func() {
+				_ = os.Remove(outFile.Name())
+			})
 
-			tt.po.outputFile = outFileName
+			tt.po.outputFile = outFile
 
 			f, err := NewFinder(tt.po)
 			if err != nil {
@@ -764,7 +750,6 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 			if got, want := f.found, tt.found; got != want {
 				t.Errorf("found got %d want %d", got, want)
 			}
-			_ = os.Remove(outFileName)
 		})
 	}
 }
@@ -789,8 +774,9 @@ func TestSummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	outFileName := outFile.Name()
-	_ = os.Remove(outFileName)
+	t.Cleanup(func() {
+		_ = os.Remove(outFile.Name())
+	})
 
 	po := &ProgramOptions{
 		regexes: []*regexp.Regexp{
@@ -798,7 +784,7 @@ func TestSummary(t *testing.T) {
 			regexp.MustCompile("(?i)this section"),
 		},
 		headers:     []string{"To"},
-		outputFile:  outFileName,
+		outputFile:  outFile,
 		headersOnly: false,
 	}
 
@@ -806,7 +792,9 @@ func TestSummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Remove(outFileName)
+	t.Cleanup(func() {
+		_ = os.Remove(outFile.Name())
+	})
 
 	for i, tt := range tests {
 		t.Run(fmt.Sprintf("test-%d", i), func(t *testing.T) {
