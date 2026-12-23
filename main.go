@@ -21,6 +21,12 @@ func main() {
 		exit(1)
 		return
 	}
+	defer func() {
+		err := opts.Close()
+		if err != nil {
+			fmt.Println("file closing error:", err)
+		}
+	}()
 
 	// Select error handling
 	var errorHandler mbo.OperatorErrorHandler
