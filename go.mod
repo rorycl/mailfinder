@@ -2,6 +2,8 @@ module github.com/rorycl/mailfinder
 
 go 1.27
 
+replace github.com/rorycl/mailboxoperator => ../mailboxoperator/
+
 require (
 	github.com/arran4/golang-ical v0.4.0
 	github.com/google/go-cmp v0.7.0
