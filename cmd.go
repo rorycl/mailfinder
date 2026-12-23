@@ -58,6 +58,9 @@ type ProgramOptions struct {
 
 // Close closes the file handle.
 func (po *ProgramOptions) Close() error {
+	if err := po.outputFile.Sync(); err != nil {
+		return fmt.Errorf("file close flushing error: %w", err)
+	}
 	return po.outputFile.Close()
 }
 
@@ -268,6 +271,7 @@ func ParseOptions() (*ProgramOptions, error) {
 	// check output type
 	switch options.OutputType {
 	case "mbox", "textfile", "console", "index":
+		po.outputType = options.OutputType
 	default:
 		return nil, errors.New("output type must be one of mbox, textfile, console or index")
 	}

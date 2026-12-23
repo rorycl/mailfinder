@@ -347,6 +347,7 @@ func TestFinder(t *testing.T) {
 					regexp.MustCompile("test.*golang"),
 					regexp.MustCompile("(?i)this section"),
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -358,6 +359,7 @@ func TestFinder(t *testing.T) {
 					regexp.MustCompile("test.*golang"),
 					regexp.MustCompile("(?i)this section"),
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -369,6 +371,7 @@ func TestFinder(t *testing.T) {
 					regexp.MustCompile("test.*golang"),
 					regexp.MustCompile("(?i)this section"),
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -379,6 +382,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("(?i)this section"),
 				},
+				outputType: "index",
 			},
 			processed: 1,
 			found:     1,
@@ -389,6 +393,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("This is not a test"),
 				},
+				outputType: "index",
 			},
 			processed: 1,
 			found:     0,
@@ -399,6 +404,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("1:body:A"), // body text
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -409,6 +415,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("<div dir="), // body html in markup
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     0, // fail
@@ -419,6 +426,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("2:body:B"), // body html after stripping
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -429,6 +437,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("1.txt:C"), // text/plain attachment, base64 encoded
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -439,6 +448,7 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("2.html:D"), // text/html attachment, base64 encoded
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -452,6 +462,7 @@ func TestFinder(t *testing.T) {
 					regexp.MustCompile("1.txt:C"),  // text/plain attachment, base64 encoded
 					regexp.MustCompile("2.html:D"), // text/html attachment, base64 encoded
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -469,6 +480,7 @@ func TestFinder(t *testing.T) {
 					"A multipart test.",
 					"1:body:A",
 				},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -480,8 +492,9 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("exampleto"),
 				},
-				dateFrom: time.Date(2024, 12, 30, 0, 0, 0, 0, time.Local),
-				headers:  []string{"To"},
+				dateFrom:   time.Date(2024, 12, 30, 0, 0, 0, 0, time.Local),
+				headers:    []string{"To"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -493,8 +506,9 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("exampleto"),
 				},
-				dateTo:  time.Date(2025, 1, 2, 0, 0, 0, 0, time.Local),
-				headers: []string{"To"},
+				dateTo:     time.Date(2025, 1, 2, 0, 0, 0, 0, time.Local),
+				headers:    []string{"To"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -506,9 +520,10 @@ func TestFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("exampleto"),
 				},
-				dateFrom: time.Date(2025, 1, 2, 0, 0, 0, 0, time.Local),
-				dateTo:   time.Date(2025, 1, 3, 0, 0, 0, 0, time.Local),
-				headers:  []string{"To"},
+				dateFrom:   time.Date(2025, 1, 2, 0, 0, 0, 0, time.Local),
+				dateTo:     time.Date(2025, 1, 3, 0, 0, 0, 0, time.Local),
+				headers:    []string{"To"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     0,
@@ -567,7 +582,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					regexp.MustCompile("(?i)this section"),
 					regexp.MustCompile("thisexample.*gmail.com"),
 				},
-				headers: []string{"To", "From", "Subject"},
+				headers:    []string{"To", "From", "Subject"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -580,7 +596,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					regexp.MustCompile("(?i)this section"),
 					regexp.MustCompile("can't match this"),
 				},
-				headers: []string{"To", "From", "Subject"},
+				headers:    []string{"To", "From", "Subject"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     0,
@@ -593,7 +610,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					regexp.MustCompile("(?i)this section"),
 					regexp.MustCompile("(?i)example user"),
 				},
-				headers: []string{"To"},
+				headers:    []string{"To"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -606,7 +624,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					regexp.MustCompile("(?i)this section"),
 					regexp.MustCompile("(?i)test.*golang"),
 				},
-				headers: []string{"Subject"},
+				headers:    []string{"Subject"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -619,7 +638,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					regexp.MustCompile("(?i)this section"),
 					regexp.MustCompile("not an example"),
 				},
-				headers: []string{"To"},
+				headers:    []string{"To"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     0,
@@ -631,7 +651,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					regexp.MustCompile("test.*golang"),
 					regexp.MustCompile("(?i)this section"),
 				},
-				headers: []string{},
+				headers:    []string{},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -646,6 +667,7 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 				},
 				headers:     []string{"From"},
 				headersOnly: true,
+				outputType:  "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -660,6 +682,7 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 				},
 				headers:     []string{"From"},
 				headersOnly: true,
+				outputType:  "mbox",
 			},
 			processed: 1,
 			found:     0,
@@ -670,7 +693,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 				regexes: []*regexp.Regexp{
 					regexp.MustCompile("This is not a test"),
 				},
-				headers: []string{},
+				headers:    []string{},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     0,
@@ -682,7 +706,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					// note use of QuoteMeta to escape "+" character
 					regexp.MustCompile(regexp.QuoteMeta(`CAPQX7QTZxwWh31YxJQd+DcLCm0qTRxCErYwAYRnd-FiFk=hdrQ@mail.gmail.com`)),
 				},
-				headers: []string{"MessageID"},
+				headers:    []string{"MessageID"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -698,7 +723,8 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 					// redundant but useful for testing
 					"CAPQX7QTZxwWh31YxJQd+DcLCm0qTRxCErYwAYRnd-FiFk=hdrQ@mail.gmail.com",
 				},
-				headers: []string{"MessageID"},
+				headers:    []string{"MessageID"},
+				outputType: "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -711,6 +737,7 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 				matchers:    []string{"CAPQX7QTZ"},
 				headers:     []string{"MessageID"},
 				headersOnly: true,
+				outputType:  "mbox",
 			},
 			processed: 1,
 			found:     1,
@@ -786,6 +813,7 @@ func TestSummary(t *testing.T) {
 		headers:     []string{"To"},
 		outputFile:  outFile,
 		headersOnly: false,
+		outputType:  "mbox",
 	}
 
 	f, err := NewFinder(po)

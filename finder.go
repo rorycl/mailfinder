@@ -258,7 +258,7 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise index %w", err)
 		}
-	case "default":
+	default:
 		return nil, errors.New("output type not known")
 	}
 
