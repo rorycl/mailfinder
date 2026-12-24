@@ -10,6 +10,8 @@ import (
 	"text/template"
 	"time"
 
+	"github.com/rorycl/mailfinder/calendar"
+
 	"github.com/rorycl/letters/email"
 )
 
@@ -89,7 +91,7 @@ func NewIndexMapper() (*IndexMapper, error) {
 			if err != nil {
 				panic(err)
 			}
-			calEvent, err := NewCalendarEvent(&reader)
+			calEvent, err := calendar.NewCalendarEvent(&reader)
 			if err != nil {
 				return fmt.Sprintf("error: %s", err)
 			}
