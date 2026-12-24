@@ -58,6 +58,9 @@ type ProgramOptions struct {
 
 // Close closes the file handle.
 func (po *ProgramOptions) Close() error {
+	if po.outputFile.Name() == os.Stdout.Name() {
+		return nil
+	}
 	if err := po.outputFile.Sync(); err != nil {
 		return fmt.Errorf("file close flushing error: %w", err)
 	}
