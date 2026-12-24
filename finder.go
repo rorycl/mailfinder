@@ -11,7 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rorycl/mailfinder/indexer"
+	"github.com/rorycl/mailfinder/console"
+	"github.com/rorycl/mailfinder/index"
+	"github.com/rorycl/mailfinder/sorter"
+	"github.com/rorycl/mailfinder/text"
 
 	"github.com/k3a/html2text"
 	"github.com/rorycl/letters"
@@ -172,7 +175,7 @@ type Finder struct {
 	found             int
 	foundMutex        sync.Mutex
 	emailParser       *parser.Parser
-	indexMap          *indexer.IndexMapper
+	sorter            *sorter.Sorter
 	// Output type and writers. mboxwriter is separated from the general writer.
 	outputType string
 	fileWriter io.Writer
@@ -196,13 +199,14 @@ func (f *Finder) Summary() string {
 
 // Output may provide output at the end of a run of processing (`Operate` calls).
 func (f *Finder) Output() error {
-	if f.outputType != "index" {
+	switch f.outputType {
+	case "mbox", "textfile":
 		return nil
 	}
-	if f.indexMap == nil {
-		return errors.New("uninitialised indexMap in Output")
+	if f.sorter == nil {
+		return errors.New("uninitialised sorter Output")
 	}
-	_, err := fmt.Fprintln(f.fileWriter, f.indexMap)
+	_, err := fmt.Fprintln(f.fileWriter, f.sorter)
 	return err
 }
 
@@ -252,11 +256,20 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		if err != nil {
 			return nil, fmt.Errorf("NewFinder error: %w", err)
 		}
-	case "textfile", "console":
-	case "index":
-		f.indexMap, err = indexer.NewIndexMapper()
+	case "textfile":
+		f.sorter, err = text.NewTextSorter()
 		if err != nil {
-			return nil, fmt.Errorf("could not initialise index %w", err)
+			return nil, fmt.Errorf("could not initialise text sorter %w", err)
+		}
+	case "console":
+		f.sorter, err = console.NewConsoleSorter()
+		if err != nil {
+			return nil, fmt.Errorf("could not initialise console sorter %w", err)
+		}
+	case "index":
+		f.sorter, err = index.NewIndexSorter()
+		if err != nil {
+			return nil, fmt.Errorf("could not initialise index sorter %w", err)
 		}
 	default:
 		return nil, errors.New("output type not known")
@@ -375,103 +388,11 @@ func (f *Finder) Operate(r io.Reader) error {
 		)
 		return err
 
-	case "textfile":
-		summary, err := summarizeMessage(email)
+	case "textfile", "console", "index":
+		err := f.sorter.Add(email)
 		if err != nil {
-			return fmt.Errorf("summary error: %w", err)
-		}
-		_, err = f.fileWriter.Write(summary)
-		if err != nil {
-			return fmt.Errorf("summary writing error: %w", err)
-		}
-
-	case "console":
-		_, err := fmt.Fprintf(f.fileWriter, "%s: %s: %s: %s\n",
-			string(email.Headers.MessageID),
-			email.Headers.Date.Format(time.RFC1123),
-			email.Headers.To[0],
-			email.Headers.Subject,
-		)
-		if err != nil {
-			return fmt.Errorf("error writing console output: %w", err)
-		}
-	case "index":
-		err := f.indexMap.Add(email)
-		if err != nil {
-			return fmt.Errorf("error adding to index map: %w", err)
+			return fmt.Errorf("error adding to sorter: %w", err)
 		}
 	}
 	return nil
-}
-
-// summarizeMessage crudely summarises a Message for writing to a text file.
-func summarizeMessage(email *email.Email) ([]byte, error) {
-
-	var emailBytes bytes.Buffer
-
-	_, err := emailBytes.WriteString("Date: " + email.Headers.Date.Format(time.RFC1123) + "\n")
-	if err != nil {
-		return nil, fmt.Errorf("email date error: %w", err)
-	}
-	_, err = emailBytes.WriteString("Subject: " + email.Headers.Subject + "\n")
-	if err != nil {
-		return nil, fmt.Errorf("email date error: %w", err)
-	}
-	_, err = emailBytes.WriteString("From: " + email.Headers.From[0].Address + "\n")
-	if err != nil {
-		return nil, fmt.Errorf("email from error: %w", err)
-	}
-	for _, t := range email.Headers.To {
-		_, err = emailBytes.WriteString("To: " + t.Address + "\n")
-		if err != nil {
-			return nil, fmt.Errorf("email to error: %w", err)
-		}
-	}
-	for _, c := range email.Headers.Cc {
-		_, err = emailBytes.WriteString("Cc: " + c.Address + "\n")
-		if err != nil {
-			return nil, fmt.Errorf("email cc error: %w", err)
-		}
-	}
-	_, _ = emailBytes.WriteString("---\n")
-
-	// Grab the first of Text/EnrichedText/HTML content that hopefully contains a
-	// representation of the content.
-	switch {
-	case email.HTML != "":
-		_, err = emailBytes.WriteString(html2text.HTML2Text(email.HTML) + "\n\n")
-		if err != nil {
-			return nil, fmt.Errorf("email.HTML error: %w", err)
-		}
-	case email.EnrichedText != "":
-		_, err = emailBytes.WriteString(html2text.HTML2Text(email.EnrichedText) + "\n\n")
-		if err != nil {
-			return nil, fmt.Errorf("email.EnrichedText error: %w", err)
-		}
-	case email.Text != "":
-		_, err = emailBytes.WriteString(email.Text + "\n\n")
-		if err != nil {
-			return nil, fmt.Errorf("email.Text error: %w", err)
-		}
-	}
-
-	// This function does not attempt to extract text from files.
-	if len(email.Files) > 0 {
-		_, err = fmt.Fprintf(&emailBytes, "\nAttachments (%d):\n", len(email.Files))
-		if err != nil {
-			return nil, fmt.Errorf("attachment header error: %w", err)
-		}
-	}
-
-	// Summarize attachments by filename.
-	// __ref_1__
-	for ii, fi := range email.Files {
-		_, err = fmt.Fprintf(&emailBytes, "[%d] %s (%s/%s)\n", ii, fi.Name, fi.FileType, fi.ContentInfo.Disposition)
-		if err != nil {
-			return nil, fmt.Errorf("attachment error: %w", err)
-		}
-	}
-	_, _ = emailBytes.WriteString("--------------------------------------------\n\n")
-
-	return emailBytes.Bytes(), nil
 }
