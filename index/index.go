@@ -1,4 +1,4 @@
-package indexer
+package index
 
 import (
 	"github.com/rorycl/mailfinder/sorter"
@@ -29,6 +29,9 @@ var indexTemplate string = `{{ .Headers.Date.Format "2006-01-02 15:04"  }}
    ID          : {{.Headers.MessageID}}
 {{- if .Headers.InReplyTo }}
    In-Reply-To : {{.Headers.InReplyTo}}
+{{- end }}
+{{- if .Headers.References }}
+   References  : {{.Headers.References|commajoin}}
 {{- end }}
 {{- $filteredFiles := .Files|filterOutImages }}
 {{- if $filteredFiles }}
