@@ -9,6 +9,7 @@ import (
 	"text/template"
 	"time"
 
+	"github.com/k3a/html2text"
 	"github.com/rorycl/mailfinder/calendar"
 
 	"github.com/rorycl/letters/email"
@@ -64,6 +65,9 @@ func NewSorter(outputTpl *string) (*Sorter, error) {
 				return fmt.Sprintf("error: %s", err)
 			}
 			return calEvent.String()
+		},
+		"html2text": func(s string) string {
+			return html2text.HTML2Text(s)
 		},
 	}
 	tpl.Funcs(funcs)
