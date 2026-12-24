@@ -337,22 +337,23 @@ func (f *Finder) Operate(r io.Reader) error {
 		ok = f.searchHTML(email.HTML, mc)
 	}
 	if len(email.Files) > 0 && !ok {
+	LOOP:
 		for _, fi := range email.Files {
 			switch fi.ContentInfo.Type {
 			case "text/plain":
 				ok = f.searchText(string(fi.Data), mc)
 				if ok {
-					break
+					break LOOP
 				}
 			case "text/enriched":
 				ok = f.searchEnrichedText(string(fi.Data), mc)
 				if ok {
-					break
+					break LOOP
 				}
 			case "text/html":
 				ok = f.searchHTML(string(fi.Data), mc)
 				if ok {
-					break
+					break LOOP
 				}
 			}
 		}
@@ -456,7 +457,7 @@ func summarizeMessage(email *email.Email) ([]byte, error) {
 
 	// This function does not attempt to extract text from files.
 	if len(email.Files) > 0 {
-		_, err = emailBytes.WriteString(fmt.Sprintf("\nAttachments (%d):\n", len(email.Files)))
+		_, err = fmt.Fprintf(&emailBytes, "\nAttachments (%d):\n", len(email.Files))
 		if err != nil {
 			return nil, fmt.Errorf("attachment header error: %w", err)
 		}
@@ -465,7 +466,7 @@ func summarizeMessage(email *email.Email) ([]byte, error) {
 	// Summarize attachments by filename.
 	// __ref_1__
 	for ii, fi := range email.Files {
-		_, err = emailBytes.WriteString(fmt.Sprintf("[%d] %s (%s/%s)\n", ii, fi.Name, fi.FileType, fi.ContentInfo.Disposition))
+		_, err = fmt.Fprintf(&emailBytes, "[%d] %s (%s/%s)\n", ii, fi.Name, fi.FileType, fi.ContentInfo.Disposition)
 		if err != nil {
 			return nil, fmt.Errorf("attachment error: %w", err)
 		}

@@ -11,7 +11,7 @@ import (
 func TestMain(t *testing.T) {
 
 	// override main Exit
-	var result int = 0
+	var result = 0
 	Exit := func(n int) {
 		result = n
 	}
@@ -41,7 +41,10 @@ func TestMain(t *testing.T) {
 	// run main
 	main()
 
-	w.Close()
+	err = w.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
 	output, _ := io.ReadAll(r)
 	os.Stdout = oldStdout
 
@@ -58,7 +61,7 @@ func TestMain(t *testing.T) {
 func TestMainFail(t *testing.T) {
 
 	// override main Exit
-	var result int = 0
+	var result = 0
 	Exit := func(n int) {
 		result = n
 	}

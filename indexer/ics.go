@@ -49,6 +49,10 @@ func NewCalendarEvent(r io.Reader) (*CalendarEvent, error) {
 		return nil, fmt.Errorf("calendar parse error: %w", err)
 	}
 
+	if len(cal.Events()) < 1 {
+		return nil, errors.New("no events found")
+	}
+
 	getVal := func(prop *ics.IANAProperty) string {
 		if prop == nil {
 			return ""
@@ -56,32 +60,31 @@ func NewCalendarEvent(r io.Reader) (*CalendarEvent, error) {
 		return prop.Value
 	}
 
-	// Only process the first event.
-	for _, event := range cal.Events() {
-		start, err := event.GetStartAt()
-		if err != nil {
-			return nil, fmt.Errorf("calendar start error: %w", err)
-		}
-		var end time.Time
-		if event.GetProperty(ics.ComponentPropertyDtEnd) != nil {
-			var err error
-			end, err = event.GetEndAt()
-			if err != nil {
-				return nil, fmt.Errorf("calendar end error: %w", err)
-			}
-		}
-		summary := getVal(event.GetProperty(ics.ComponentPropertySummary))
-		description := getVal(event.GetProperty(ics.ComponentPropertyDescription))
-		organizer := getVal(event.GetProperty(ics.ComponentPropertyOrganizer))
+	// Only process the first valid event.
+	event := cal.Events()[0]
 
-		return &CalendarEvent{
-			Summary:     summary,
-			Start:       start,
-			End:         end,
-			Description: description,
-			Organizer:   organizer,
-		}, nil
-
+	start, err := event.GetStartAt()
+	if err != nil {
+		return nil, fmt.Errorf("calendar start error: %w", err)
 	}
-	return nil, errors.New("no valid calendar entry found")
+	var end time.Time
+	if event.GetProperty(ics.ComponentPropertyDtEnd) != nil {
+		var err error
+		end, err = event.GetEndAt()
+		if err != nil {
+			return nil, fmt.Errorf("calendar end error: %w", err)
+		}
+	}
+	summary := getVal(event.GetProperty(ics.ComponentPropertySummary))
+	description := getVal(event.GetProperty(ics.ComponentPropertyDescription))
+	organizer := getVal(event.GetProperty(ics.ComponentPropertyOrganizer))
+
+	return &CalendarEvent{
+		Summary:     summary,
+		Start:       start,
+		End:         end,
+		Description: description,
+		Organizer:   organizer,
+	}, nil
+
 }

@@ -1,7 +1,6 @@
 package indexer
 
 import (
-	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -55,10 +54,13 @@ func TestIndexer(t *testing.T) {
 			fmt.Printf("%d %s %s %s\n", ii, data.FileType, data.ContentInfo.Disposition, data.ContentInfo.Type)
 		}
 		*/
-		im.Add(parsedEmail)
+		err = im.Add(parsedEmail)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	if got, want := strings.TrimSpace(fmt.Sprintf("%s", im)), strings.TrimSpace(want); got != want {
+	if got, want := strings.TrimSpace(im.String()), strings.TrimSpace(want); got != want {
 		t.Errorf("\ngot\n%s\nwant\n%s\n", got, want)
 	}
 

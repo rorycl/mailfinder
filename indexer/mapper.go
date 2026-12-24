@@ -81,10 +81,7 @@ func NewIndexMapper() (*IndexMapper, error) {
 			return filtered
 		},
 		"isCalendar": func(fi *email.File) bool {
-			if fi.ContentInfo.Type == "text/calendar" {
-				return true
-			}
-			return false
+			return fi.ContentInfo.Type == "text/calendar"
 		},
 		"calendarPrint": func(ics *email.File) string {
 			var reader bytes.Buffer
@@ -96,7 +93,7 @@ func NewIndexMapper() (*IndexMapper, error) {
 			if err != nil {
 				return fmt.Sprintf("error: %s", err)
 			}
-			return fmt.Sprintf("%s", calEvent)
+			return calEvent.String()
 		},
 	}
 	tpl.Funcs(funcs)
@@ -138,7 +135,7 @@ func (im *IndexMapper) Add(e *email.Email) error {
 
 // String is a printable representation of all IndexMapper entries printed in date
 // order.
-func (im IndexMapper) String() string {
+func (im *IndexMapper) String() string {
 	sortKeys := []time.Time{}
 	for k := range im.mapper {
 		sortKeys = append(sortKeys, k)

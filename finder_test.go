@@ -272,7 +272,9 @@ func TestSearchHeaders(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer file.Close()
+		t.Cleanup(func() {
+			_ = file.Close()
+		})
 
 		opt := parser.WithHeadersOnly()
 		p := letters.NewParser(opt, parser.WithoutAttachments())
@@ -536,7 +538,9 @@ func TestFinder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer mailFile.Close()
+			defer func() {
+				_ = mailFile.Close()
+			}()
 
 			outFile, err := os.CreateTemp("", "finder_")
 			if err != nil {
@@ -750,7 +754,9 @@ func TestHeaderAndBodyFinder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer mailFile.Close()
+			defer func() {
+				_ = mailFile.Close()
+			}()
 
 			outFile, err := os.CreateTemp("", "finder_")
 			if err != nil {
@@ -830,7 +836,9 @@ func TestSummary(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer mailFile.Close()
+			defer func() {
+				_ = mailFile.Close()
+			}()
 
 			err = f.Operate(mailFile)
 			if err != nil {

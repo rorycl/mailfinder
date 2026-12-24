@@ -250,7 +250,7 @@ func TestOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		defer os.RemoveAll(mDir)
+		_ = os.RemoveAll(mDir)
 	})
 
 	outMbox, err := os.CreateTemp("", "test_options_*.mbox")
