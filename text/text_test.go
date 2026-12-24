@@ -9,25 +9,37 @@ import (
 )
 
 var want string = `
-2026-12-19 12:14
-   Subject     : Test email
-   From        : "Rumple Stiltskin" <7895@testingtesting.net>
-   To          : <7895032@gmail.com>
-   ID          : ayZ1HrVXoI5uZ0Wm@testingtesting.net
-   Attachments :
-   [0] test_image.png (attachment image/png)
-   [1] test_file_1.pdf (attachment application/pdf)
-   [2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+Date        : 2026-12-19T12:14:22 GMT
+Subject     : Test email
+From        : "Rumple Stiltskin" <7895@testingtesting.net>
+To          : <7895032@gmail.com>
+ID          : ayZ1HrVXoI5uZ0Wm@testingtesting.net
 
-2026-12-19 12:15
-   Subject     : Test email no. 2
-   From        : "Rumple Stiltskin" <7895@testingtesting.net>
-   To          : <7895032@gmail.com>
-   ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
-   Attachments :
-   [0] test_file_1.pdf (attachment application/pdf)
-   [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+This test email includes:
 
+A test pdf
+An attached image (not inline)
+And an ics file
+
+Attachments :
+[0] test_image.png (attachment image/png)
+[1] test_file_1.pdf (attachment application/pdf)
+[2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+
+Date        : 2026-12-19T12:15:19 GMT
+Subject     : Test email no. 2
+From        : "Rumple Stiltskin" <7895@testingtesting.net>
+To          : <7895032@gmail.com>
+ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
+
+This test email includes:
+
+An ics file
+A test pdf
+
+Attachments :
+[0] test_file_1.pdf (attachment application/pdf)
+[1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
 `
 
 func TestTexter(t *testing.T) {
