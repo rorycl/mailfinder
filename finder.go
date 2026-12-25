@@ -200,7 +200,7 @@ func (f *Finder) Summary() string {
 // Output may provide output at the end of a run of processing (`Operate` calls).
 func (f *Finder) Output() error {
 	switch f.outputType {
-	case "mbox", "textfile":
+	case "mbox":
 		return nil
 	}
 	if f.sorter == nil {

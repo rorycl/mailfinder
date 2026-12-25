@@ -4,8 +4,10 @@ import (
 	"github.com/rorycl/mailfinder/sorter"
 )
 
-// Note that an empty line at the end is intended.
-var textTemplate string = `Date        : {{.Headers.Date.Format "2006-01-02T15:04:05 MST"}}
+// textTemplate is a template for printing out a text summary of an email including
+// headers, body (preferring text, then enriched text, then html) and a listed summary
+// of attachments by file name. The contents of attachments aren't processed.
+var textTemplate string = `Date        : {{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
 From        : {{ index .Headers.From 0 }}
 {{- range $ii, $add := .Headers.To }}
 {{- if eq $ii 0 }}
@@ -32,13 +34,13 @@ References  : {{ $ref }}
 {{- end }}{{/* end ref range */}}
 {{- end }}
 
-{{ if .HTML}}
-{{- .HTML|html2text|filterOutWindowsReturns }}
+{{ if .Text}}
+{{- .Text|filterOutWindowsReturns }}
 {{- else }}
 {{- if .EnrichedText }}
 {{- .EnrichedText|html2text|filterOutWindowsReturns }}
 {{- else }}
-{{- .Text|filterOutWindowsReturns }}
+{{- .HTML|html2text|filterOutWindowsReturns }}
 {{- end }}
 {{ end }}
 

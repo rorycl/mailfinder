@@ -34,12 +34,15 @@ func NewSorter(outputTpl *string) (*Sorter, error) {
 
 	// Functions to use in the template.
 	funcs := template.FuncMap{
-		"commajoin": func(addresses []*mail.Address) string {
+		"addressCommaJoin": func(addresses []*mail.Address) string {
 			emails := []string{}
 			for _, a := range addresses {
 				emails = append(emails, a.String())
 			}
 			return strings.Join(emails, ", ")
+		},
+		"commaJoin": func(strs []string) string {
+			return strings.Join(strs, ", ")
 		},
 		"filterOutImages": func(ats []*email.File) []*email.File {
 			filtered := []*email.File{}
@@ -50,6 +53,9 @@ func NewSorter(outputTpl *string) (*Sorter, error) {
 				filtered = append(filtered, a)
 			}
 			return filtered
+		},
+		"filterOutWindowsReturns": func(s string) string {
+			return strings.ReplaceAll(s, "", "")
 		},
 		"isCalendar": func(fi *email.File) bool {
 			return fi.ContentInfo.Type == "text/calendar"
