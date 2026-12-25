@@ -6,40 +6,50 @@ import (
 
 // Note that an empty line at the end is intended.
 var textTemplate string = `Date        : {{.Headers.Date.Format "2006-01-02T15:04:05 MST"}}
-Subject     : {{ .Headers.Subject }}
 From        : {{ index .Headers.From 0 }}
-To          : {{.Headers.To|commajoin}}
-{{- if .Headers.Cc }}
-Cc          : {{.Headers.Cc|commajoin}}
+{{- range $ii, $add := .Headers.To }}
+{{- if eq $ii 0 }}
+To          : {{$add}}
+{{- else }}
+              {{$add}}
+{{- end }}{{/* eq end */}}
 {{- end }}
+{{- if .Headers.Cc }}
+Cc          : {{.Headers.Cc|addressCommaJoin}}
+{{- end }}
+Subject     : {{ .Headers.Subject }}
 ID          : {{.Headers.MessageID}}
 {{- if .Headers.InReplyTo }}
-In-Reply-To : {{.Headers.InReplyTo}}
+In-Reply-To : {{.Headers.InReplyTo|commaJoin}}
 {{- end }}
 {{- if .Headers.References }}
-References  : {{.Headers.References|commajoin}}
+{{- range $ii, $ref := .Headers.References }}
+{{- if eq $ii 0 }}
+References  : {{ $ref }}
+{{- else }}
+              {{ $ref }}
+{{- end }}{{/* end ref */}}
+{{- end }}{{/* end ref range */}}
 {{- end }}
 
 {{ if .HTML}}
-{{- .HTML|html2text }}
+{{- .HTML|html2text|filterOutWindowsReturns }}
 {{- else }}
 {{- if .EnrichedText }}
-{{- .EnrichedText|html2text }}
+{{- .EnrichedText|html2text|filterOutWindowsReturns }}
 {{- else }}
-{{- .Text }}
+{{- .Text|filterOutWindowsReturns }}
 {{- end }}
 {{ end }}
 
-{{- if .Files }}
-Attachments :
 {{- range $ii, $fi := .Files }}
-{{- if $fi|isCalendar }}
-[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}
+{{- if eq $ii 0 }}
+
+Attachments : {{ if $fi|isCalendar }}[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}{{ else }}[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }}){{ end }}
 {{- else }}
-[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }})
-{{- end }}{{/* end isCalendar test */}}
+              {{ if $fi|isCalendar }}[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}{{ else }}[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }}){{ end }}
+{{- end }}{{/* end eq test */}}
 {{- end }}{{/* end range */}}
-{{- end }}{{/* end files if */}}
 
 `
 
