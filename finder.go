@@ -364,18 +364,15 @@ func (f *Finder) Operate(r io.Reader) error {
 		for _, fi := range email.Files {
 			switch fi.ContentInfo.Type {
 			case "text/plain":
-				ok = f.searchText(string(fi.Data), mc)
-				if ok {
+				if ok = f.searchText(string(fi.Data), mc); ok {
 					break LOOP
 				}
 			case "text/enriched":
-				ok = f.searchEnrichedText(string(fi.Data), mc)
-				if ok {
+				if ok = f.searchEnrichedText(string(fi.Data), mc); ok {
 					break LOOP
 				}
 			case "text/html":
-				ok = f.searchHTML(string(fi.Data), mc)
-				if ok {
+				if ok = f.searchHTML(string(fi.Data), mc); ok {
 					break LOOP
 				}
 			}
