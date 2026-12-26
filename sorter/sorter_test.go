@@ -1,54 +1,40 @@
 package sorter
 
 import (
-	"os"
-	"strings"
+	"fmt"
 	"testing"
+	"time"
 
-	"github.com/rorycl/letters"
+	"github.com/rorycl/letters/email"
 )
 
-var want string = `
-2026-12-19T12:14|Test email
-2026-12-19T12:15|Test email no. 2
-`
+type testSummarizer struct {
+	count int
+}
 
-var tpl = `{{- .Headers.Date.Format "2006-01-02T15:04" }}|{{- .Headers.Subject }}
-`
+func (ts testSummarizer) Summarize(email *email.Email) (string, error) {
+	ts.count += 1
+	return fmt.Sprintf("%d", ts.count), nil
+}
+
+var testEmail *email.Email = &email.Email{
+	Headers: email.Headers{
+		Date: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
+	},
+}
 
 func TestSorter(t *testing.T) {
-
-	so, err := NewSorter(&tpl)
+	ns, err := NewSorter(testSummarizer{})
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	for _, file := range []string{"testdata/t2.eml", "testdata/t1.eml"} {
-
-		f, err := os.Open(file)
-		if err != nil {
-			t.Fatalf("error opening %s: %v", file, err)
-		}
-		p := letters.NewParser()
-		parsedEmail, err := p.Parse(f)
-		if err != nil {
-			t.Fatalf("error parsing %s: %v", file, err)
-		}
-
-		/* uncomment to inspect files
-		for ii, data := range parsedEmail.Files {
-			fmt.Printf("%d %s %s %s\n", ii, data.FileType, data.ContentInfo.Disposition, data.ContentInfo.Type)
-		}
-		*/
-
-		err = so.Add(parsedEmail)
+	for range 3 {
+		err := ns.Add(testEmail)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-
-	if got, want := strings.TrimSpace(so.String()), strings.TrimSpace(want); got != want {
-		t.Errorf("\ngot\n%s\nwant\n%s\n", got, want)
+	if got, want := ns.String(), "111"; got != want {
+		t.Errorf("got %s want %s", got, want)
 	}
-
 }
