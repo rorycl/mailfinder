@@ -11,10 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rorycl/mailfinder/console"
-	"github.com/rorycl/mailfinder/index"
+	"github.com/rorycl/mailfinder/format"
 	"github.com/rorycl/mailfinder/sorter"
-	"github.com/rorycl/mailfinder/text"
 
 	"github.com/k3a/html2text"
 	"github.com/rorycl/letters"
@@ -257,17 +255,29 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 			return nil, fmt.Errorf("NewFinder error: %w", err)
 		}
 	case "textfile":
-		f.sorter, err = text.NewTextSorter()
+		formatter, err := format.NewFormat("text")
+		if err != nil {
+			return nil, fmt.Errorf("format error %w", err)
+		}
+		f.sorter, err = sorter.NewSorter(formatter)
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise text sorter %w", err)
 		}
 	case "console":
-		f.sorter, err = console.NewConsoleSorter()
+		formatter, err := format.NewFormat("console")
+		if err != nil {
+			return nil, fmt.Errorf("format error %w", err)
+		}
+		f.sorter, err = sorter.NewSorter(formatter)
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise console sorter %w", err)
 		}
 	case "index":
-		f.sorter, err = index.NewIndexSorter()
+		formatter, err := format.NewFormat("index")
+		if err != nil {
+			return nil, fmt.Errorf("format error %w", err)
+		}
+		f.sorter, err = sorter.NewSorter(formatter)
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise index sorter %w", err)
 		}
