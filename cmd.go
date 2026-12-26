@@ -31,7 +31,7 @@ type CmdOptions struct {
 	DateFrom    string   `long:"datefrom" description:"inclusive date from which to search (2006-01-02 format)"`
 	DateTo      string   `long:"dateto" description:"inclusive date to which to search (2006-01-02 format)"`
 	Workers     int      `short:"w" long:"workers" description:"number of worker goroutines" default:"8"`
-	OutputType  string   `short:"t" long:"outputtype" description:"output type (mbox, textfile, console or index)" default:"mbox" choices:"mbox, textfile, console, index"`
+	OutputType  string   `short:"t" long:"outputtype" description:"output type (mbox, text, console or index)" default:"mbox" choices:"mbox, text, console, index"`
 	// output
 	Args struct {
 		OutputFile []string `description:"single output file (must not already exist) or - for stdout"`
@@ -52,7 +52,7 @@ type ProgramOptions struct {
 	workers           int       // number of worker goroutines
 
 	// Output Type and File.
-	outputType string // output type: mbox/textfile/console/index
+	outputType string // output type: mbox/text/console/index
 	outputFile *os.File
 }
 
@@ -153,7 +153,7 @@ or, to search by both regular expression and strings and output a text
 file summary:
 
   mailfinder --headers -d maildir1 -b mbox2.xz -b mbox3 \
-             -m 'Re: Friday' -r "fire.*safety" -t "textfile" \
+             -m 'Re: Friday' -r "fire.*safety" -t "text" \
 			 text.txt`
 
 // checkFileExists checks if a file exists
@@ -273,10 +273,10 @@ func ParseOptions() (*ProgramOptions, error) {
 
 	// check output type
 	switch options.OutputType {
-	case "mbox", "textfile", "console", "index":
+	case "mbox", "text", "console", "index":
 		po.outputType = options.OutputType
 	default:
-		return nil, errors.New("output type must be one of mbox, textfile, console or index")
+		return nil, errors.New("output type must be one of mbox, text, console or index")
 	}
 
 	// check outputfile

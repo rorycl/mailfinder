@@ -314,7 +314,7 @@ func TestNewFinderFail(t *testing.T) {
 			regexes:     []*regexp.Regexp{},
 			matchers:    []string{},
 			headersOnly: false,
-			outputType:  "textfile",
+			outputType:  "text",
 		},
 	)
 	if err == nil {

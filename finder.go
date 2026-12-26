@@ -254,7 +254,7 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		if err != nil {
 			return nil, fmt.Errorf("NewFinder error: %w", err)
 		}
-	case "textfile":
+	case "text":
 		formatter, err := format.NewFormat("text")
 		if err != nil {
 			return nil, fmt.Errorf("format error %w", err)
@@ -395,7 +395,7 @@ func (f *Finder) Operate(r io.Reader) error {
 		)
 		return err
 
-	case "textfile", "console", "index":
+	case "text", "console", "index":
 		err := f.sorter.Add(email)
 		if err != nil {
 			return fmt.Errorf("error adding to sorter: %w", err)
