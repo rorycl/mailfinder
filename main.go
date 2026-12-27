@@ -60,8 +60,8 @@ func main() {
 		return
 	}
 
-	// Output any final data for this finder.
-	err = finder.Output()
+	// Flush any final data for this finder and/or close the files.
+	err = finder.Flush()
 	if err != nil {
 		fmt.Println("finder output error:", err)
 		exit(1)
