@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/rorycl/mailfinder/format"
+	"github.com/rorycl/mailfinder/mbox"
 	"github.com/rorycl/mailfinder/sorter"
 	"github.com/rorycl/mailfinder/summary"
 
@@ -19,14 +20,13 @@ import (
 	"github.com/rorycl/letters"
 	"github.com/rorycl/letters/email"
 	"github.com/rorycl/letters/parser"
-	"github.com/rorycl/mailboxoperator/mbox"
 )
 
-// addStringer is an interface for types providing an email `Add` and set summary
-// `String` function.
-type addStringer interface {
-	Add(e *email.Email) error
-	String() string
+// Sink is an interface for types providing an email `Add` and `Flush` functions for
+// consuming emails and/or summarising them.
+type Sink interface {
+	Add(e *email.Email, r io.Reader) error
+	Flush() error
 }
 
 // Finder is a struct with settings for performing mail finding
@@ -38,15 +38,14 @@ type Finder struct {
 	skipParsingErrors bool
 	dateFrom, dateTo  time.Time
 	processed         int
-	found             int
 	foundMutex        sync.Mutex
+	found             int
 	emailParser       *parser.Parser
+	messageIDs        sync.Map
 	// output type and writers. mboxwriter is separated from the general writer.
 	outputType string
-	fileWriter io.Writer
-	mboxWriter *mbox.MboxWriter
-	// summarizer is the type providing email summaries through add & string functions
-	summarizer addStringer
+	// sink is a Sink implementation.
+	sink Sink
 }
 
 // searchText searches only for text content
@@ -129,17 +128,9 @@ func (f *Finder) Summary() string {
 	return fmt.Sprintf("processed %d found %d emails", f.processed, f.found)
 }
 
-// Output may provide output at the end of a run of processing (`Operate` calls).
-func (f *Finder) Output() error {
-	switch f.outputType {
-	case "mbox":
-		return nil
-	}
-	if f.summarizer == nil {
-		return errors.New("uninitialised summarizer Output")
-	}
-	_, err := fmt.Fprintln(f.fileWriter, f.summarizer)
-	return err
+// Flush calls the Sink `Flush`.
+func (f *Finder) Flush() error {
+	return f.sink.Flush()
 }
 
 // inDate determines if the supplied date is between dateFrom and dateTo
@@ -176,46 +167,28 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		skipParsingErrors: po.skipParsingErrors,
 		dateFrom:          po.dateFrom,
 		dateTo:            po.dateTo,
+		messageIDs:        sync.Map{},
 	}
 
-	// Setup file for output if necessary. File exists checks have already been made.
+	// Setup file for output if necessary.
 	f.outputType = po.outputType
-	f.fileWriter = po.outputFile
 	var err error
 	switch f.outputType {
 	case "mbox":
-		f.mboxWriter, err = mbox.NewMboxWriter(f.fileWriter)
+		f.sink, err = mbox.NewMboxWriter(po.outputFile)
 		if err != nil {
-			return nil, fmt.Errorf("NewFinder error: %w", err)
+			return nil, fmt.Errorf("could not initialise mbox error: %w", err)
 		}
 	case "summary":
-		f.summarizer = summary.NewSummary()
-	case "text":
-		formatter, err := format.NewFormat("text")
+		f.sink = summary.NewSummary(po.outputFile)
+	case "text", "console", "index":
+		formatter, err := format.NewFormat(f.outputType)
 		if err != nil {
 			return nil, fmt.Errorf("format error %w", err)
 		}
-		f.summarizer, err = sorter.NewSorter(formatter)
+		f.sink, err = sorter.NewSorter(formatter, po.outputFile)
 		if err != nil {
-			return nil, fmt.Errorf("could not initialise text sorter %w", err)
-		}
-	case "console":
-		formatter, err := format.NewFormat("console")
-		if err != nil {
-			return nil, fmt.Errorf("format error %w", err)
-		}
-		f.summarizer, err = sorter.NewSorter(formatter)
-		if err != nil {
-			return nil, fmt.Errorf("could not initialise console sorter %w", err)
-		}
-	case "index":
-		formatter, err := format.NewFormat("index")
-		if err != nil {
-			return nil, fmt.Errorf("format error %w", err)
-		}
-		f.summarizer, err = sorter.NewSorter(formatter)
-		if err != nil {
-			return nil, fmt.Errorf("could not initialise index sorter %w", err)
+			return nil, fmt.Errorf("could not initialise %s sorter %w", f.outputType, err)
 		}
 	default:
 		return nil, errors.New("output type not known")
@@ -261,6 +234,12 @@ func (f *Finder) Operate(r io.Reader) error {
 		}
 		// todo -- percolate this error wrapped in a skippable error type
 		fmt.Println(err)
+		return nil
+	}
+
+	// check if this email has been seen before.
+	if _, ok := f.messageIDs.LoadOrStore(email.Headers.MessageID, struct{}{}); ok {
+		f.addFound(false)
 		return nil
 	}
 
@@ -321,21 +300,10 @@ func (f *Finder) Operate(r io.Reader) error {
 	}
 	f.addFound(true)
 
-	switch f.outputType {
-	case "mbox":
-		_, err = f.mboxWriter.Add(
-			email.Headers.From[0].Address,
-			email.Headers.Date,
-			string(email.Headers.MessageID),
-			buf,
-		)
-		return err
-
-	case "summary", "text", "console", "index":
-		err := f.summarizer.Add(email)
-		if err != nil {
-			return fmt.Errorf("error adding to sorter: %w", err)
-		}
+	// Add the email and reader.
+	err = f.sink.Add(email, r)
+	if err != nil {
+		return fmt.Errorf("error adding to sorter: %w", err)
 	}
 	return nil
 }
