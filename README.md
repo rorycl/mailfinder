@@ -1,39 +1,98 @@
 # mailfinder
 Search emails in mbox or maildir directories.
 
-version 0.0.18 : 23 December 2026 : output to file or stdout
+version 0.0.19 : 26 December 2026 : format and sort all non-mbox output
 
 A programme to search for emails in mbox or maildir format by (golang)
-regular expressions, saving matched emails to an mbox, email textfile
-summary, index of headers and attachments or one-line console summary.
-Each provided mbox or maildir mailbox is searched concurrently. Email
-parsing errors are optionally skipped.
+regular expressions, outputting matched emails to a year/month count
+summary, one line header `console` output, header and attachments
+`index`, `text` version of the email or to save found emails to an mbox
+format mailbox. Each provided mbox or maildir mailbox is searched
+concurrently. Email parsing errors are optionally skipped.
 
-This program uses:
+`mailfinder` may be useful for AI agents to investigate email records,
+through an iterative process using the `summary`, `index` and `text`
+output formats in an iterative fashion to reduce the consumption of
+tokens. Please refer to [skills.md](./skills.md).
 
-* [github.com/rorycl/letters](https://github.com/rorycl/letters), which
-  offers good language support and the ability to search text*
-  content-type inline and attached files.
+The `summary` output is in the following format:
 
-* [mailboxoperator](https://github.com/rorycl/mailboxoperator) for
-  concurrent parsing of mailboxes including those in maildir format and
-  mbox format mailboxes in uncompressed, xz, gzip and bzip2 compressed
-  formats.
+```
+202301 : 0
+202302 : 9
+202303 : 3
+202309 : 1
+202310 : 0
+202311 : 0
+```
+
+The `console` output is a simple one-line format as follows:
+
+```
+2026-12-19T12:15:19Z|"Rumple Stiltskin" <7895@testingtesting.net>|<7895032@gmail.com>|Test email no. 2|ayZ1VgZgFK_EnS9Q@testingtesting.net
+```
+
+The `index` output is in the following format:
+
+```
+2026-12-19T12:15:19Z
+   From        : "Rumple Stiltskin" <7895@testingtesting.net>
+   To          : <7895032@gmail.com>
+   Subject     : Test email no. 2
+   ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
+   Attachments : [0] test_file_1.pdf (attachment application/pdf)
+                 [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+
+2026-12-19T12:14:22Z
+   From        : "Rumple Stiltskin" <7895@testingtesting.net>
+   To          : <7895032@gmail.com>
+   Subject     : Test email
+   ID          : ayZ1HrVXoI5uZ0Wm@testingtesting.net
+   Attachments : [0] test_image.png (attachment image/png)
+                 [1] test_file_1.pdf (attachment application/pdf)
+```
+
+with `Reply-To` and `References` fields shown if applicable.
+
+The `text` representations of emails are similarly formatted, but
+include the body text, enriched text or html with the latter two
+rendered as plain text:
+
+```
+Date        : 2026-12-19T12:14:22Z
+From        : "Rumple Stiltskin" <7895@testingtesting.net>
+To          : <7895032@gmail.com>
+Subject     : Test email
+ID          : ayZ1HrVXoI5uZ0Wm@testingtesting.net
+
+This test email includes:
+
+A test pdf
+An attached image (not inline)
+And an ics file
+
+Attachments : [0] test_image.png (attachment image/png)
+              [1] test_file_1.pdf (attachment application/pdf)
+              [2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+```
+
+## Usage
 
 ```
 Usage:
   mailfinder [options] OutputFile
 
-version 0.0.18
+version 0.0.19
 
 Find email in mbox and maildirs using one or more golang regular
 expressions and/or string matchers. At least one mbox or maildir mailbox
 must be specified. Searches can optionally be extended to some header
 fields specified individually or by using the Headers option.
 
-Output may be to a file or stdout, in mbox format, a text summary
-(useful for AI agents), a single line summary for consoles, or a
-date-ordered index of headers and attachments.
+Output may be to a file or stdout, in mbox format, a year/month count
+summary (useful for AI agents), a single line console summary, a
+date-ordered index of headers and attachments or a text representation
+of each email's headers, body and attchment listing.
 
 All regular expressions and string matchers provided must match.
 (See https://yourbasic.org/golang/regexp-cheat-sheet/ for a primer on
@@ -66,7 +125,7 @@ or, to search by both regular expression and strings and output a text
 file summary:
 
   mailfinder --headers -d maildir1 -b mbox2.xz -b mbox3 \
-             -m 'Re: Friday' -r "fire.*safety" -t "textfile" \
+             -m 'Re: Friday' -r "fire.*safety" -t "text" \
 			 text.txt OutputFile...
 
 Application Options:
@@ -85,15 +144,27 @@ Application Options:
       --datefrom=    inclusive date from which to search (2006-01-02 format)
       --dateto=      inclusive date to which to search (2006-01-02 format)
   -w, --workers=     number of worker goroutines (default: 8)
-  -t, --outputtype=  output type (mbox, textfile, console or index) (default: mbox)
+  -t, --outputtype=  output type (mbox, summary, text, console or index) (default: mbox)
 
 Help Options:
   -h, --help         Show this help message
 
 Arguments:
   OutputFile:        single output file (must not already exist) or - for stdout
-
 ```
+
+## Notes
+
+This program uses:
+
+* [github.com/rorycl/letters](https://github.com/rorycl/letters), which
+  offers good language support and the ability to search text*
+  content-type inline and attached files.
+
+* [mailboxoperator](https://github.com/rorycl/mailboxoperator) for
+  concurrent parsing of mailboxes including those in maildir format and
+  mbox format mailboxes in uncompressed, xz, gzip and bzip2 compressed
+  formats.
 
 ## License
 
