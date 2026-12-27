@@ -2,8 +2,8 @@ package sorter
 
 import (
 	"fmt"
+	"io"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/rorycl/letters/email"
@@ -23,20 +23,22 @@ type dateContents struct {
 type Sorter struct {
 	dateContents []dateContents
 	summarizer   Summarizer
+	w            io.Writer
 }
 
 // NewSorter creates a new Sorter.
-func NewSorter(sz Summarizer) (*Sorter, error) {
+func NewSorter(sz Summarizer, w io.Writer) (*Sorter, error) {
 	return &Sorter{
 		dateContents: []dateContents{},
 		summarizer:   sz,
+		w:            w,
 	}, nil
 }
 
 // Add adds an email entry to the dateContents slice. (mailboxoperator concurrently
 // processes mbox and maildir mailboxes.) The summarized email only is stored, to avoid
-// memory bloat.
-func (s *Sorter) Add(e *email.Email) error {
+// memory bloat. The provided io.Reader of the raw email contents is ignored.
+func (s *Sorter) Add(e *email.Email, _ io.Reader) error {
 	summary, err := s.summarizer.Summarize(e)
 	if err != nil {
 		return fmt.Errorf("add error: %w", err)
@@ -45,15 +47,15 @@ func (s *Sorter) Add(e *email.Email) error {
 	return nil
 }
 
-// String is a printable representation of all Sorter entries printed in date
-// ascending order.
-func (s *Sorter) String() string {
+// Flush writes a printable representation of the Sorter entries to the Writer.
+func (s *Sorter) Flush() error {
 	slices.SortFunc(s.dateContents, func(a, b dateContents) int {
 		return a.dateTime.Compare(b.dateTime)
 	})
-	var output strings.Builder
 	for _, dc := range s.dateContents {
-		_, _ = output.WriteString(dc.contents)
+		if _, err := io.WriteString(s.w, dc.contents); err != nil {
+			return fmt.Errorf("writing error: %w", err)
+		}
 	}
-	return output.String()
+	return nil
 }

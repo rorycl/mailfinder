@@ -2,6 +2,7 @@ package sorter
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,17 +25,23 @@ var testEmail *email.Email = &email.Email{
 }
 
 func TestSorter(t *testing.T) {
-	ns, err := NewSorter(testSummarizer{})
+
+	var sb strings.Builder
+	ns, err := NewSorter(testSummarizer{}, &sb)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for range 3 {
-		err := ns.Add(testEmail)
+		err := ns.Add(testEmail, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got, want := ns.String(), "111"; got != want {
+	err = ns.Flush()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := sb.String(), "111"; got != want {
 		t.Errorf("got %s want %s", got, want)
 	}
 }
