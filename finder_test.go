@@ -100,7 +100,7 @@ func TestSearchText(t *testing.T) {
 	for i, tt := range tests {
 
 		t.Run(fmt.Sprintf("test-%d", i), func(t *testing.T) {
-			mc, err := newMatchCounter(len(tt.searchers) + len(tt.matchers))
+			mc, err := newMatchCount(len(tt.searchers) + len(tt.matchers))
 			if err != nil && !tt.isFatalErr {
 				t.Fatal(err)
 			}
@@ -123,7 +123,7 @@ func TestSearchHTML(t *testing.T) {
 		searchers []*regexp.Regexp
 		matchers  []string
 		ok        bool
-		useFunc   func(f *Finder, content string, mc *matchCounter) bool
+		useFunc   func(f *Finder, content string, mc *matchCount) bool
 	}{
 		{
 			contents: "<h1>hello</h1><p>there</p>",
@@ -167,7 +167,7 @@ func TestSearchHTML(t *testing.T) {
 
 	for i, tt := range tests {
 		t.Run(fmt.Sprintf("test-%d", i), func(t *testing.T) {
-			mc, err := newMatchCounter(len(tt.searchers) + len(tt.matchers))
+			mc, err := newMatchCount(len(tt.searchers) + len(tt.matchers))
 			if err != nil {
 				t.Fatal(err)
 			}

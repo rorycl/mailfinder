@@ -13,6 +13,7 @@ import (
 
 	"github.com/rorycl/mailfinder/format"
 	"github.com/rorycl/mailfinder/sorter"
+	"github.com/rorycl/mailfinder/summary"
 
 	"github.com/k3a/html2text"
 	"github.com/rorycl/letters"
@@ -21,104 +22,56 @@ import (
 	"github.com/rorycl/mailboxoperator/mbox"
 )
 
-// matchCounter reports if an email matches the search criteria provided
-// (regexes and matchers) by checking that there is at least one count
-// for each  counts the numer of hits for a regexp or matcher. This
-// should not be used in a concurrent context.
-type matchCounter struct {
-	matchMap map[string]int
-	need     int
-	got      int
+// addStringer is an interface for types providing an email `Add` and set summary
+// `String` function.
+type addStringer interface {
+	Add(e *email.Email) error
+	String() string
 }
 
-// newMatchCounter returns a new *matchCounter or error if the needed
-// number of matches is less than 1. "need" should equal the combined
-// length of finder.matchers and finder.searchers.
-func newMatchCounter(need int) (*matchCounter, error) {
-	if need < 1 {
-		return nil, fmt.Errorf("matchCounter initialised with need %d", need)
-	}
-	return &matchCounter{
-		matchMap: map[string]int{},
-		need:     need,
-	}, nil
-}
-
-// found reports if this email has met all matchers and searchers
-func (m *matchCounter) found() bool {
-	return m.got == m.need
-}
-
-// search searches the provided content with the finder.matchers string
-// expressions and finder.searchers regular expressions. If each
-// match/search criteria is met, return true, else false.
-//
-// Consider in future not using regular expressions whose String()
-// exactly matches any string matchers since the latter is faster.
-func (m *matchCounter) search(content string, f *Finder) bool {
-	if m.need == 0 {
-		panic("matchCounter not initialised before use")
-	}
-	if m.found() {
-		return true
-	}
-
-	// search string expressions
-	for _, str := range f.matchers {
-		if _, ok := m.matchMap[str]; ok {
-			continue
-		}
-		if strings.Contains(content, str) {
-			m.matchMap[str]++
-			m.got++
-			if m.found() {
-				return true
-			}
-		}
-	}
-
-	// search regular expressions.
-	// Note that regular expressions are recorded in the matchMap with
-	// an "r#" prefix to try avoid inadvertent overlaps with string
-	// matcher keys.
-	for _, r := range f.searchers {
-		if _, ok := m.matchMap["r#"+r.String()]; ok {
-			continue
-		}
-		if r.MatchString(content) {
-			m.matchMap["r#"+r.String()]++
-			m.got++
-			if m.found() {
-				return true
-			}
-		}
-	}
-	return m.found()
+// Finder is a struct with settings for performing mail finding
+type Finder struct {
+	searchers         []*regexp.Regexp
+	matchers          []string
+	headerKeys        []string
+	headersOnly       bool
+	skipParsingErrors bool
+	dateFrom, dateTo  time.Time
+	processed         int
+	found             int
+	foundMutex        sync.Mutex
+	emailParser       *parser.Parser
+	// output type and writers. mboxwriter is separated from the general writer.
+	outputType string
+	fileWriter io.Writer
+	mboxWriter *mbox.MboxWriter
+	// summarizer is the type providing email summaries through add & string functions
+	summarizer addStringer
 }
 
 // searchText searches only for text content
-func (f *Finder) searchText(content string, mc *matchCounter) bool {
+func (f *Finder) searchText(content string, mc *matchCount) bool {
 	return mc.search(content, f)
 }
 
 // searchEnrichedText redirects to searchHTML
-func (f *Finder) searchEnrichedText(content string, mc *matchCounter) bool {
+func (f *Finder) searchEnrichedText(content string, mc *matchCount) bool {
 	return f.searchHTML(content, mc)
 }
 
 // searchHTML converts html to text and then searches via searchText
-func (f *Finder) searchHTML(content string, mc *matchCounter) bool {
+func (f *Finder) searchHTML(content string, mc *matchCount) bool {
 	plainText := html2text.HTML2Text(content)
 	return f.searchText(plainText, mc)
 }
 
 // searchHeaders counts matches against searchers amongst the supplied
 // header strings to search
-func (f *Finder) searchHeaders(headers email.Headers) *matchCounter {
+func (f *Finder) searchHeaders(headers email.Headers) *matchCount {
 
-	mc, err := newMatchCounter(len(f.searchers) + len(f.matchers))
+	mc, err := newMatchCount(len(f.searchers) + len(f.matchers))
 	if err != nil {
-		panic(fmt.Sprintf("invalid initialisation of NewMatchCounter %s", err))
+		panic(fmt.Sprintf("invalid initialisation of NewMatchCount %s", err))
 	}
 
 	if len(f.headerKeys) == 0 {
@@ -161,25 +114,6 @@ func (f *Finder) searchHeaders(headers email.Headers) *matchCounter {
 	return mc
 }
 
-// Finder is a struct with settings for performing mail finding
-type Finder struct {
-	searchers         []*regexp.Regexp
-	matchers          []string
-	headerKeys        []string
-	headersOnly       bool
-	skipParsingErrors bool
-	dateFrom, dateTo  time.Time
-	processed         int
-	found             int
-	foundMutex        sync.Mutex
-	emailParser       *parser.Parser
-	sorter            *sorter.Sorter
-	// Output type and writers. mboxwriter is separated from the general writer.
-	outputType string
-	fileWriter io.Writer
-	mboxWriter *mbox.MboxWriter
-}
-
 // addFound records processing numbers
 func (f *Finder) addFound(b bool) {
 	f.foundMutex.Lock()
@@ -201,10 +135,10 @@ func (f *Finder) Output() error {
 	case "mbox":
 		return nil
 	}
-	if f.sorter == nil {
-		return errors.New("uninitialised sorter Output")
+	if f.summarizer == nil {
+		return errors.New("uninitialised summarizer Output")
 	}
-	_, err := fmt.Fprintln(f.fileWriter, f.sorter)
+	_, err := fmt.Fprintln(f.fileWriter, f.summarizer)
 	return err
 }
 
@@ -254,12 +188,14 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		if err != nil {
 			return nil, fmt.Errorf("NewFinder error: %w", err)
 		}
+	case "summary":
+		f.summarizer = summary.NewSummary()
 	case "text":
 		formatter, err := format.NewFormat("text")
 		if err != nil {
 			return nil, fmt.Errorf("format error %w", err)
 		}
-		f.sorter, err = sorter.NewSorter(formatter)
+		f.summarizer, err = sorter.NewSorter(formatter)
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise text sorter %w", err)
 		}
@@ -268,7 +204,7 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		if err != nil {
 			return nil, fmt.Errorf("format error %w", err)
 		}
-		f.sorter, err = sorter.NewSorter(formatter)
+		f.summarizer, err = sorter.NewSorter(formatter)
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise console sorter %w", err)
 		}
@@ -277,7 +213,7 @@ func NewFinder(po *ProgramOptions) (*Finder, error) {
 		if err != nil {
 			return nil, fmt.Errorf("format error %w", err)
 		}
-		f.sorter, err = sorter.NewSorter(formatter)
+		f.summarizer, err = sorter.NewSorter(formatter)
 		if err != nil {
 			return nil, fmt.Errorf("could not initialise index sorter %w", err)
 		}
@@ -395,8 +331,8 @@ func (f *Finder) Operate(r io.Reader) error {
 		)
 		return err
 
-	case "text", "console", "index":
-		err := f.sorter.Add(email)
+	case "summary", "text", "console", "index":
+		err := f.summarizer.Add(email)
 		if err != nil {
 			return fmt.Errorf("error adding to sorter: %w", err)
 		}
