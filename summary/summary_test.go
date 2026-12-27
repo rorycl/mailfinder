@@ -22,16 +22,21 @@ var want = `
 `
 
 func TestSummary(t *testing.T) {
-	su := NewSummary()
+	var sb strings.Builder
+	su := NewSummary(&sb)
 	fmt.Println(int(testEmail.Headers.Date.Month()))
 	for range 3 {
 		testEmail.Headers.Date = testEmail.Headers.Date.AddDate(0, 1, 0)
-		err := su.Add(testEmail)
+		err := su.Add(testEmail, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got, want := strings.TrimSpace(su.String()), strings.TrimSpace(want); got != want {
+	err := su.Flush()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.TrimSpace(sb.String()), strings.TrimSpace(want); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
