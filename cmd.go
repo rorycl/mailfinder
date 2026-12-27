@@ -11,7 +11,7 @@ import (
 	"github.com/jessevdk/go-flags"
 )
 
-const version string = "0.0.18"
+const version string = "0.0.19"
 
 // CmdOptions are flag options which consume os.Args input. CmdOptions
 // are fed to ProgramOptions during parsing of the flags..
@@ -31,7 +31,7 @@ type CmdOptions struct {
 	DateFrom    string   `long:"datefrom" description:"inclusive date from which to search (2006-01-02 format)"`
 	DateTo      string   `long:"dateto" description:"inclusive date to which to search (2006-01-02 format)"`
 	Workers     int      `short:"w" long:"workers" description:"number of worker goroutines" default:"8"`
-	OutputType  string   `short:"t" long:"outputtype" description:"output type (mbox, text, console or index)" default:"mbox" choices:"mbox, text, console, index"`
+	OutputType  string   `short:"t" long:"outputtype" description:"output type (mbox, summary, text, console or index)" default:"mbox" choices:"mbox, summary, text, console, index"`
 	// output
 	Args struct {
 		OutputFile []string `description:"single output file (must not already exist) or - for stdout"`
@@ -52,7 +52,7 @@ type ProgramOptions struct {
 	workers           int       // number of worker goroutines
 
 	// Output Type and File.
-	outputType string // output type: mbox/text/console/index
+	outputType string // output type: mbox/summary/text/console/index
 	outputFile *os.File
 }
 
@@ -118,9 +118,10 @@ expressions and/or string matchers. At least one mbox or maildir mailbox
 must be specified. Searches can optionally be extended to some header
 fields specified individually or by using the Headers option.
 
-Output may be to a file or stdout, in mbox format, a text summary
-(useful for AI agents), a single line summary for consoles, or a
-date-ordered index of headers and attachments.
+Output may be to a file or stdout, in mbox format, a year/month count
+summary (useful for AI agents), a single line console summary, a
+date-ordered index of headers and attachments or a text representation
+of each email's headers, body and attchment listing.
 
 All regular expressions and string matchers provided must match.
 (See https://yourbasic.org/golang/regexp-cheat-sheet/ for a primer on
@@ -273,10 +274,10 @@ func ParseOptions() (*ProgramOptions, error) {
 
 	// check output type
 	switch options.OutputType {
-	case "mbox", "text", "console", "index":
+	case "mbox", "summary", "text", "console", "index":
 		po.outputType = options.OutputType
 	default:
-		return nil, errors.New("output type must be one of mbox, text, console or index")
+		return nil, errors.New("output type must be one of mbox, text, summary, console or index")
 	}
 
 	// check outputfile
