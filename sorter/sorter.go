@@ -33,8 +33,7 @@ func NewSorter(sz Summarizer) (*Sorter, error) {
 	}, nil
 }
 
-// Add adds an email entry to the map. Mutex locking is required to ensure that
-// additions to the indexMap are concurrent safe. (mailboxoperator concurrently
+// Add adds an email entry to the dateContents slice. (mailboxoperator concurrently
 // processes mbox and maildir mailboxes.) The summarized email only is stored, to avoid
 // memory bloat.
 func (s *Sorter) Add(e *email.Email) error {
