@@ -1,8 +1,6 @@
 # mailfinder
 Search emails in mbox or maildir directories.
 
-version 0.0.19 : 26 December 2026 : format and sort all non-mbox output
-
 A programme to search for emails in mbox or maildir format by (golang)
 regular expressions, outputting matched emails to a year/month count
 summary, one line header `console` output, header and attachments
@@ -13,7 +11,8 @@ concurrently. Email parsing errors are optionally skipped.
 `mailfinder` may be useful for AI agents to investigate email records,
 through an iterative process using the `summary`, `index` and `text`
 output formats in an iterative fashion to reduce the consumption of
-tokens. Please refer to [skills.md](./skills.md).
+tokens, with option of materialising found emails to an mbox on disk.
+Please refer to [skills.md](./skills.md).
 
 The `summary` output is in the following format:
 
