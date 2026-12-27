@@ -21,9 +21,13 @@ var indexTemplate string = `{{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
                  {{$add}}
 {{- end }}{{/* eq end */}}
 {{- end }}
-{{- if .Headers.Cc }}
-   Cc          : {{.Headers.Cc|addressCommaJoin}}
-{{- end }}
+{{- range $ii, $cc  := .Headers.Cc }}
+{{- if eq $ii 0 }}
+   Cc          : {{ $cc }}
+{{- else }}
+                 {{ $cc }}
+{{- end }}{{/* end cc */}}
+{{- end }}{{/* end cc range */}}
    Subject     : {{ .Headers.Subject }}
    ID          : {{.Headers.MessageID}}
 {{- if .Headers.InReplyTo }}
@@ -62,9 +66,13 @@ To          : {{$add}}
               {{$add}}
 {{- end }}{{/* eq end */}}
 {{- end }}
-{{- if .Headers.Cc }}
-Cc          : {{.Headers.Cc|addressCommaJoin}}
-{{- end }}
+{{- range $ii, $cc  := .Headers.Cc }}
+{{- if eq $ii 0 }}
+Cc          : {{ $cc }}
+{{- else }}
+                 {{ $cc }}
+{{- end }}{{/* end cc */}}
+{{- end }}{{/* end cc range */}}
 Subject     : {{ .Headers.Subject }}
 ID          : {{.Headers.MessageID}}
 {{- if .Headers.InReplyTo }}
