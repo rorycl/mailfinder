@@ -1,8 +1,8 @@
 package format
 
-// consoleTemplate is a template for printing a date-oriented list of emails with one
-// line per email.
-var consoleTemplate string = `
+// consoleTemplateString is a template for printing a date-oriented list of emails with
+// one line per email.
+var consoleTemplateString = `
 {{- .Headers.Date.Format "2006-01-02T15:04:05Z07:00" }}|
 {{- index .Headers.From 0 }}|
 {{- .Headers.To|addressCommaJoin }}|
@@ -10,9 +10,9 @@ var consoleTemplate string = `
 {{- .Headers.MessageID }}
 `
 
-// indexTemplate is a template for printing a date-oriented index of emails.
-// Note that an empty line at the end is intended.
-var indexTemplate string = `{{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
+// indexTemplateString is a template for printing a date-oriented index of emails. Note
+// that an empty line at the end is intended.
+var indexTemplateString = `{{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
    From        : {{ index .Headers.From 0 }}
 {{- range $ii, $add := .Headers.To }}
 {{- if eq $ii 0 }}
@@ -43,21 +43,28 @@ var indexTemplate string = `{{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
 {{- end }}{{/* end ref range */}}
 {{- end }}
 
-{{- $filteredFiles := .Files|filterOutImages }}
+{{- $filteredFiles := .Files|filterOutImages }}{{/* attachments */}}
 {{- range $ii, $fi := $filteredFiles }}
-{{- if eq $ii 0 }}
-   Attachments : {{ if $fi|isCalendar }}[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}{{ else }}[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }}){{ end }}
-{{- else }}
-                 {{ if $fi|isCalendar }}[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}{{ else }}[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }}){{ end }}
-{{- end }}{{/* end eq test */}}
-{{- end }}{{/* end filteredFiles test */}}
+	{{- if eq $ii 0 }}
+   Attachments : [{{ $ii }}] {{ if $fi|isCalendar }}calendar invitation:{{ end -}}
+	{{- else }}
+                 [{{ $ii }}] {{ if $fi|isCalendar }}calendar invitation:{{ end -}}
+	{{- end }}{{/* end eq test and block */}}
+	{{- if $fi|isCalendar }}
+		{{- range $cal := $fi|calendarEntries }}
+                     * {{ $cal }}
+		{{- end }}{{/* end calendar entry range */}}
+	{{- else -}}
+		{{- $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }})
+	{{- end }}{{/* end if calendar */}}
+{{- end }}{{/* end filteredFiles range */}}
 
 `
 
-// textTemplate is a template for printing out a text summary of an email including
+// textTemplateString is a template for printing out a text summary of an email including
 // headers, body (preferring text, then enriched text, then html) and a listed summary
 // of attachments by file name. The contents of attachments aren't processed.
-var textTemplate string = `Date        : {{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
+var textTemplateString string = `Date        : {{.Headers.Date.Format "2006-01-02T15:04:05Z07:00"}}
 From        : {{ index .Headers.From 0 }}
 {{- range $ii, $add := .Headers.To }}
 {{- if eq $ii 0 }}
@@ -99,12 +106,19 @@ References  : {{ $ref }}
 {{ end }}
 
 {{- range $ii, $fi := .Files }}
-{{- if eq $ii 0 }}
+	{{- if eq $ii 0 }}
 
-Attachments : {{ if $fi|isCalendar }}[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}{{ else }}[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }}){{ end }}
-{{- else }}
-              {{ if $fi|isCalendar }}[{{ $ii }}] calendar invitation: {{ $fi|calendarPrint }}{{ else }}[{{ $ii }}] {{ $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }}){{ end }}
-{{- end }}{{/* end eq test */}}
-{{- end }}{{/* end range */}}
+Attachments : [{{ $ii }}] {{ if $fi|isCalendar }}calendar invitation:{{ end -}}
+	{{- else }}
+              [{{ $ii }}] {{ if $fi|isCalendar }}calendar invitation:{{ end -}}
+	{{- end }}{{/* end eq test and block */}}
+	{{- if $fi|isCalendar }}
+		{{- range $cal := $fi|calendarEntries }}
+                  * {{ $cal }}
+		{{- end }}{{/* end calendar entry range */}}
+	{{- else -}}
+		{{- $fi.Name }} ({{ $fi.FileType}} {{ $fi.ContentInfo.Type }})
+	{{- end }}{{/* end if calendar */}}
+{{- end }}{{/* end Files range */}}
 
 `

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/rorycl/letters"
 )
 
@@ -21,7 +22,8 @@ var indexWant string = `
    Subject     : Test email no. 2
    ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
    Attachments : [0] test_file_1.pdf (attachment application/pdf)
-                 [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+                 [1] calendar invitation:
+                     * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 
 2026-12-19T12:14:22Z
    From        : "Rumple Stiltskin" <7895@testingtesting.net>
@@ -30,7 +32,8 @@ var indexWant string = `
    ID          : ayZ1HrVXoI5uZ0Wm@testingtesting.net
    Attachments : [0] test_image.png (attachment image/png)
                  [1] test_file_1.pdf (attachment application/pdf)
-                 [2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+                 [2] calendar invitation:
+                     * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 `
 
 var textWant string = `
@@ -46,7 +49,8 @@ An ics file
 A test pdf
 
 Attachments : [0] test_file_1.pdf (attachment application/pdf)
-              [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+              [1] calendar invitation:
+                  * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 
 Date        : 2026-12-19T12:14:22Z
 From        : "Rumple Stiltskin" <7895@testingtesting.net>
@@ -62,7 +66,8 @@ And an ics file
 
 Attachments : [0] test_image.png (attachment image/png)
               [1] test_file_1.pdf (attachment application/pdf)
-              [2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+              [2] calendar invitation:
+                  * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 `
 
 func TestFormat(t *testing.T) {
@@ -112,8 +117,9 @@ func TestFormat(t *testing.T) {
 				}
 			}
 
-			if got, want := strings.TrimSpace(sb.String()), strings.TrimSpace(tt.want); got != want {
-				t.Fatalf("\ngot:\n%s\nwant:\n%s\n", got, want)
+			got, want := strings.TrimSpace(sb.String()), strings.TrimSpace(tt.want)
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("%s mismatch (-want +got):\n%s", tt.formatType, diff)
 			}
 		})
 	}
