@@ -1,18 +1,27 @@
 # mailfinder
 Search emails in mbox or maildir directories.
 
-A programme to search for emails in mbox or maildir format by (golang)
-regular expressions, outputting matched emails to a year/month count
-summary, one line header `console` output, header and attachments
-`index`, `text` version of the email or to save found emails to an mbox
-format mailbox. Each provided mbox or maildir mailbox is searched
-concurrently. Email parsing errors are optionally skipped.
+A programme to search for emails in mbox or maildir format by string
+match or (golang) regular expressions, outputting matched emails to a
+year/month count summary, one line header `console` output, header and
+attachments `index`, a `text` version of each email or to an mbox format
+mailbox. Each provided mbox or maildir mailbox is searched concurrently.
+Email parsing errors are optionally skipped.
+
+Searches are made of the email headers, text/enriched and html bodies
+and text/* content type attachments. Note that `console`, `index` and
+`text` summaries do not show attachment contents where matches may have
+occurred.
 
 `mailfinder` may be useful for AI agents to investigate email records,
 through an iterative process using the `summary`, `index` and `text`
 output formats in an iterative fashion to reduce the consumption of
 tokens, with option of materialising found emails to an mbox on disk.
 Please refer to [skills.md](./skills.md).
+
+`mailfinder` may be useful for legal or other discovery purposes.
+
+## Output formats
 
 The `summary` output is in the following format:
 
@@ -40,7 +49,8 @@ The `index` output is in the following format:
    Subject     : Test email no. 2
    ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
    Attachments : [0] test_file_1.pdf (attachment application/pdf)
-                 [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+                 [1] calendar invitation: 
+                     * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 
 2026-12-19T12:14:22Z
    From        : "Rumple Stiltskin" <7895@testingtesting.net>
@@ -49,6 +59,8 @@ The `index` output is in the following format:
    ID          : ayZ1HrVXoI5uZ0Wm@testingtesting.net
    Attachments : [0] test_image.png (attachment image/png)
                  [1] test_file_1.pdf (attachment application/pdf)
+                 [2] calendar invitation: 
+                     * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 ```
 
 with `Reply-To` and `References` fields shown if applicable.
@@ -72,7 +84,8 @@ And an ics file
 
 Attachments : [0] test_image.png (attachment image/png)
               [1] test_file_1.pdf (attachment application/pdf)
-              [2] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+              [2] calendar invitation: 
+                  * Report Handover - 2026-12-15 from 10:00 to 11:00 (recurring: false)
 ```
 
 ## Usage
@@ -81,7 +94,7 @@ Attachments : [0] test_image.png (attachment image/png)
 Usage:
   mailfinder [options] OutputFile
 
-version 0.0.19
+version 0.0.20
 
 Find email in mbox and maildirs using one or more golang regular
 expressions and/or string matchers. At least one mbox or maildir mailbox
