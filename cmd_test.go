@@ -61,12 +61,12 @@ func TestCmdOptions(t *testing.T) {
 		},
 		{
 			desc: "not ok headersonly",
-			args: []string{"progname", "-H", "-d", "testdata/maildir/example", "-r", "hi", "-"},
+			args: []string{"progname", "-N", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  true,
 		},
 		{
 			desc: "ok headersonly",
-			args: []string{"progname", "-a", "-H", "-d", "testdata/maildir/example", "-r", "hi", "-"},
+			args: []string{"progname", "-H", "-N", "-d", "testdata/maildir/example", "-r", "hi", "-"},
 			err:  false,
 		},
 		{
