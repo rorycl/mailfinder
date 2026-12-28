@@ -9,15 +9,14 @@ mailbox. Each provided mbox or maildir mailbox is searched concurrently.
 Email parsing errors are optionally skipped.
 
 Searches are made of the email headers, text/enriched and html bodies
-and text/* content type attachments. Note that `console`, `index` and
-`text` summaries do not show attachment contents where matches may have
-occurred.
+and text/* content type attachments. Note that `text` summaries do not
+show attachment contents where matches may have occurred.
 
 `mailfinder` may be useful for AI agents to investigate email records,
 through an iterative process using the `summary`, `index` and `text`
-output formats in an iterative fashion to reduce the consumption of
-tokens, with option of materialising found emails to an mbox on disk.
-Please refer to [skills.md](./skills.md).
+output formats to minimise the consumption of tokens, with option of
+materialising found emails to an mbox on disk. Please refer to
+[skills.md](./skills.md).
 
 `mailfinder` may be useful for legal or other discovery purposes.
 
