@@ -132,6 +132,42 @@ END:VEVENT
 END:VCALENDAR
 `
 
+var vCalMany string = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//samplelib.com//Sample ICS//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:cal-1@samplelib.com
+DTSTAMP:20260101T090000Z
+DTSTART:20260305T120000Z
+DTEND:20260305T130000Z
+SUMMARY:Lunch with client
+END:VEVENT
+BEGIN:VEVENT
+UID:cal-2@samplelib.com
+DTSTAMP:20260101T090000Z
+DTSTART:20260306T090000Z
+DTEND:20260306T170000Z
+SUMMARY:All-day workshop
+END:VEVENT
+BEGIN:VEVENT
+UID:cal-3@samplelib.com
+DTSTAMP:20260101T090000Z
+DTSTART:20260307T183000Z
+DTEND:20260307T200000Z
+SUMMARY:Team dinner
+END:VEVENT
+BEGIN:VEVENT
+UID:recurring-0001@samplelib.com
+DTSTAMP:20260101T090000Z
+DTSTART:20260202T090000Z
+DTEND:20260202T093000Z
+RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=10
+SUMMARY:Weekly standup
+DESCRIPTION:Recurring weekly meeting, 10 occurrences.
+END:VEVENT
+END:VCALENDAR`
+
 func TestCalRead(t *testing.T) {
 
 	london, err := time.LoadLocation("Europe/London")
@@ -163,10 +199,12 @@ func TestCalRead(t *testing.T) {
 
 		t.Run(fmt.Sprintf("test_%d", ii), func(t *testing.T) {
 			sr := strings.NewReader(tt.calString)
-			cal, err := NewCalendarEvent(sr)
+			calEvents, err := NewCalendarEvents(sr)
 			if err != nil {
 				t.Fatal(err)
 			}
+			cal := calEvents[0] // just check the first entry
+
 			if got, want := cal.Start, tt.start; !want.Equal(got) {
 				t.Errorf("start got %v != want %v", got, want)
 			}
@@ -182,12 +220,17 @@ func TestCalRead(t *testing.T) {
 
 func TestCalPrint(t *testing.T) {
 
-	sr := strings.NewReader(vCal1)
-	cal, err := NewCalendarEvent(sr)
+	want := `Lunch with client - 2026-03-05 from 12:00 to 13:00 (recurring: false)
+All-day workshop - 2026-03-06 from 09:00 to 17:00 (recurring: false)
+Team dinner - 2026-03-07 from 18:30 to 20:00 (recurring: false)
+Weekly standup - 2026-02-02 from 09:00 to 09:30 (recurring: true)`
+
+	sr := strings.NewReader(vCalMany)
+	cal, err := NewCalendarEvents(sr)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := cal.String(), "Report Handover - 2026-12-15 from 10:00 to 11:00"; got != want {
-		t.Errorf("got %s want %s", got, want)
+	if got, want := cal.String(), want; got != want {
+		t.Errorf("got:\n%s\nwant:\n%s\n", got, want)
 	}
 }
