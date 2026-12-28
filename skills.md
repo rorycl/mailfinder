@@ -1,10 +1,11 @@
 ---
 name: mailfinder
-description: searches maildir and mbox formatted email boxes to find
-relevant matches to verbatim search strings or golang regular
-expressions in the email header and/or body. Searches can use
-increasingly more verbose output options to identify, and optionally
-save, emails of interest.
+description: > 
+    Searches maildir and mbox formatted email boxes to find
+    relevant matches to verbatim search strings or golang regular
+    expressions in the email header and/or body. Searches can use
+    increasingly more verbose output options to identify, and optionally
+    save, emails of interest.
     Use when the user asks to "search my email".
     Needs access to email mboxes or maildirs.
 ---
