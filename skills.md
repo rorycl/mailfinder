@@ -80,21 +80,21 @@ expression:
                --datefrom=2023-02-01 --dateto=2023-10-01 \
                -r "fire.*safety" -t "index" -`
 
-  `index` formatted output is listed in datetime ascending order and
-  notes the `Message-ID` and includes the `In-Reply-To` and `References`
-  where applicable, to allow for threading reconstruction to be
-  performed.
+   `index` formatted output is listed in datetime ascending order and
+   notes the `Message-ID` and includes the `In-Reply-To` and
+   `References` where applicable, to allow for threading reconstruction
+   to be performed.
 
-  Output is similar to:
-  ```
-  2026-12-19T12:15:19Z
-     From        : "Rumple Stiltskin" <7895@testingtesting.net>
-     To          : <7895032@gmail.com>
-     Subject     : Test email no. 2
-     ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
-     Attachments : [0] test_file_1.pdf (attachment application/pdf)
-                   [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
-  ```
+   Output is similar to:
+   ```
+   2026-12-19T12:15:19Z
+      From        : "Rumple Stiltskin" <7895@testingtesting.net>
+      To          : <7895032@gmail.com>
+      Subject     : Test email no. 2
+      ID          : ayZ1VgZgFK_EnS9Q@testingtesting.net
+      Attachments : [0] test_file_1.pdf (attachment application/pdf)
+                    [1] calendar invitation: Report Handover - 2026-12-15 from 10:00 to 11:00
+   ```
 
 4. On user confirmation that listed emails are of interest, read the
    full header and body text, with attachment file names, using the
