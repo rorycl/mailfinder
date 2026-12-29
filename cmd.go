@@ -14,22 +14,22 @@ import (
 // CmdOptions are flag options which consume os.Args input. CmdOptions
 // are fed to ProgramOptions during parsing of the flags..
 type CmdOptions struct {
-	Maildirs   []string `short:"d" long:"maildir" description:"path to maildirs"`
-	Mboxes     []string `short:"b" long:"mbox" description:"path to mboxes"`
-	Regexes    []string `short:"r" long:"regex" description:"golang regular expressions for search"`
-	Matchers   []string `short:"m" long:"matcher" description:"string expressions for search"`
-	From       bool     `long:"from" description:"also search email From header"`
-	To         bool     `long:"to" description:"also search email To header"`
-	Cc         bool     `long:"cc" description:"also search email Cc header"`
-	Subject    bool     `long:"subject" description:"also search email Subject header"`
-	MessageID  bool     `long:"messageid" description:"also search messageid header"`
-	Headers    bool     `short:"H" long:"headers" description:"search email From, To, Cc, Subject and MessageID headers"`
-	DontSkip   bool     `short:"k" long:"dontskip" description:"don't skip email parsing errors"`
-	NoBodies   bool     `short:"N" long:"nobodies" description:"don't search bodies"`
-	DateFrom   string   `long:"datefrom" description:"inclusive date from which to search (2006-01-02 format)"`
-	DateTo     string   `long:"dateto" description:"inclusive date to which to search (2006-01-02 format)"`
-	Workers    int      `short:"w" long:"workers" description:"number of worker goroutines" default:"8"`
-	OutputType string   `short:"t" long:"outputtype" description:"output type (mbox, summary, text, console or index)" default:"mbox" choices:"mbox, summary, text, console, index"`
+	Maildirs    []string `short:"d" long:"maildir" description:"path to maildirs"`
+	Mboxes      []string `short:"b" long:"mbox" description:"path to mboxes"`
+	Regexes     []string `short:"r" long:"regex" description:"golang regular expressions for search"`
+	Matchers    []string `short:"m" long:"matcher" description:"string expressions for search"`
+	From        bool     `long:"from" description:"also search email From header"`
+	To          bool     `long:"to" description:"also search email To header"`
+	Cc          bool     `long:"cc" description:"also search email Cc header"`
+	Subject     bool     `long:"subject" description:"also search email Subject header"`
+	MessageID   bool     `long:"messageid" description:"also search messageid header"`
+	Headers     bool     `short:"H" long:"headers" description:"search email From, To, Cc, Subject and MessageID headers"`
+	DontSkip    bool     `short:"k" long:"dontskip" description:"don't skip email parsing errors"`
+	OnlyHeaders bool     `short:"O" long:"onlyheaders" description:"don't search bodies or text/* attachments"`
+	DateFrom    string   `long:"datefrom" description:"inclusive date from which to search (2006-01-02 format)"`
+	DateTo      string   `long:"dateto" description:"inclusive date to which to search (2006-01-02 format)"`
+	Workers     int      `short:"w" long:"workers" description:"number of worker goroutines" default:"8"`
+	OutputType  string   `short:"t" long:"outputtype" description:"output type (mbox, summary, text, console or index)" default:"mbox" choices:"mbox, summary, text, console, index"`
 	// output
 	Args struct {
 		OutputFile []string `description:"single output file (must not already exist) or - for stdout"`
@@ -118,16 +118,16 @@ fields specified individually or by using the Headers option.
 
 Output may be to a file or stdout, in mbox format, a year/month count
 summary (useful for AI agents), a single line console summary, a
-date-ordered index of headers and attachments or a text representation
+date-ordered index of headers and attachments, or a text representation
 of each email's headers, body and attchment listing.
 
 All regular expressions and string matchers provided must match.
 (See https://yourbasic.org/golang/regexp-cheat-sheet/ for a primer on
 golang's flavour of regular expressions.)
 
-For boolean flags (such as From, To, Headers, etc.) only supply the flag
-to include that item. For example, -s or --subject includes searching of
-the subject lines of emails.
+For boolean flags (such as From, To, Headers, etc.), only supply the
+flag to include that item. For example, --subject includes searching
+of the subject lines of emails.
 
 Mbox format files can also be xz, gz or bz2 compressed. Decompression
 is transparent.
@@ -152,8 +152,7 @@ or, to search by both regular expression and strings and output a text
 file summary:
 
   mailfinder --headers -d maildir1 -b mbox2.xz -b mbox3 \
-             -m 'Re: Friday' -r "fire.*safety" -t "text" \
-			 text.txt`
+             -m 'Re: Friday' -r "fire.*safety" -t "text" `
 
 // checkFileExists checks if a file exists
 func checkFileExists(path string) bool {
@@ -300,7 +299,7 @@ func ParseOptions() (*ProgramOptions, error) {
 
 	// aggregate the headers
 	po.headers = options.aggregateHeaders()
-	po.headersOnly = options.NoBodies
+	po.headersOnly = options.OnlyHeaders // don't search email body or text/* attachments
 
 	if po.headersOnly && len(po.headers) == 0 {
 		return nil, errors.New("to use headersonly a header option must also be selected")

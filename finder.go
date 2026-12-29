@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/mail"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -233,7 +234,7 @@ func (f *Finder) Operate(r io.Reader) error {
 			return err
 		}
 		// todo -- percolate this error wrapped in a skippable error type
-		fmt.Println(err)
+		fmt.Fprintln(os.Stderr, err)
 		return nil
 	}
 

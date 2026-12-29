@@ -16,6 +16,7 @@ description: >
 The `mailfinder` binary has the following options:
 
 ```
+Application Options:
   -d, --maildir=     path to maildirs
   -b, --mbox=        path to mboxes
   -r, --regex=       golang regular expressions for search
@@ -25,9 +26,9 @@ The `mailfinder` binary has the following options:
       --cc           also search email Cc header
       --subject      also search email Subject header
       --messageid    also search messageid header
-  -a, --headers      search email From, To, Cc, Subject and MessageID headers
+  -H, --headers      search email From, To, Cc, Subject and MessageID headers
   -k, --dontskip     don't skip email parsing errors
-  -H, --headersonly  don't search bodies
+  -O, --onlyheaders  don't search bodies or text/* attachments
       --datefrom=    inclusive date from which to search (2006-01-02 format)
       --dateto=      inclusive date to which to search (2006-01-02 format)
   -w, --workers=     number of worker goroutines (default: 8)
@@ -76,9 +77,11 @@ expression:
 3. Use `mailfinder` to retrieve information using the `index` format
    output type and a more restrictive set of search criteria output, such as:
 
-   `mailfinder --headers -b 1.mbox -b 2.mbox \
+   ```
+   mailfinder --headers -b 1.mbox -b 2.mbox \
                --datefrom=2023-02-01 --dateto=2023-10-01 \
-               -r "fire.*safety" -t "index" -`
+               -r "fire.*safety" -t "index" -
+   ```
 
    `index` formatted output is listed in datetime ascending order and
    notes the `Message-ID` and includes the `In-Reply-To` and
@@ -125,8 +128,6 @@ expression:
    stdout.
    mbox operations are provided by github.com/ProtonMail/go-mbox.
 
-   ```
-
 Rules:
 
 - Prefer initial use of `summary` outputtype to investigate matches by
@@ -136,7 +137,7 @@ Rules:
   information provided by this program.
 - Use the `datefrom` and `dateto` options where possible to reduce the
   number of emails reported by `mailfinder`, or use the `--messageid`
-  flag. To retrieve sevaral emails by Message-IDs use the `regex` option
+  flag. To retrieve several emails by Message-IDs use the `regex` option
   with pipe(s) as noted above to return the emails required.
 - Do not increase the number of workers to more than the number of
   mailboxes (mbox or maildir) being searched. Increasing the workers to
